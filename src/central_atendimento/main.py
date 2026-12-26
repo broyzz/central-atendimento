@@ -7,21 +7,18 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Any
 from uuid import UUID
 
-import redis
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
-from redis.backoff import NoBackoff
-from redis.retry import Retry
 
 from central_atendimento.acesso import Cliente, identificar_cliente
-from central_atendimento.agente import INSTRUCOES
 from central_atendimento.atendimento import Atendimento
 from central_atendimento.banco import Pool, abrir_pool, criar_tabelas, preencher
-from central_atendimento.cache import CacheDeRespostas
+from central_atendimento.cache import CacheDeRespostas, conectar_redis
 from central_atendimento.config import Settings, settings
 from central_atendimento.memoria import ConversaDeOutroCliente, ConversaOcupada
+from central_atendimento.perfis import EQUIPES, Equipe
 from central_atendimento.privacidade import ocultar_dados_pessoais
 from central_atendimento.rastreamento import ler_rastros
 from central_atendimento.reembolsos import (
@@ -52,17 +49,9 @@ def _exigir_atendente(request: Request, credencial: Credencial) -> None:
         raise HTTPException(403, "Só atendentes podem fazer isso.")
 
 
-def _criar_cache(settings: Settings, pool: Pool) -> CacheDeRespostas:
-    # Com o Redis fora do ar, o atendimento segue sem cache e espera no máximo meio segundo.
-    cliente = redis.Redis.from_url(
-        settings.redis_url,
-        decode_responses=True,
-        socket_timeout=0.5,
-        socket_connect_timeout=0.5,
-        retry=Retry(NoBackoff(), 0),
-    )
-    versao = f"{INSTRUCOES}{settings.provedor}{settings.modelo_barato}{settings.modelo_forte}"
-    return CacheDeRespostas(cliente, pool, versao)
+def _criar_cache(settings: Settings, pool: Pool, equipe: Equipe) -> CacheDeRespostas:
+    versao = f"{equipe}{settings.provedor}{settings.modelo_barato}{settings.modelo_forte}"
+    return CacheDeRespostas(conectar_redis(settings.redis_url), pool, versao)
 
 
 def _atendimento(request: Request) -> Atendimento:
@@ -99,8 +88,9 @@ def criar_app(
             app.state.settings = settings
             app.state.pool = pool
             app.state.executor = executor
+            equipe = EQUIPES[settings.versao_agente]
             app.state.atendimento = Atendimento(
-                pool, roteador(settings, pool), _criar_cache(settings, pool)
+                pool, roteador(settings, pool), _criar_cache(settings, pool, equipe), equipe
             )
             yield
 

@@ -5,14 +5,13 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-import redis
 from modelos_de_teste import ModeloForaDoAr, ModeloRoteirizado, rotear
 
 from central_atendimento.acesso import Cliente
 from central_atendimento.agente import RESPOSTA_FALHA, RESPOSTA_ORCAMENTO
 from central_atendimento.atendimento import Atendimento
 from central_atendimento.banco import Pool
-from central_atendimento.cache import CacheDeRespostas
+from central_atendimento.cache import CacheDeRespostas, conectar_redis
 from central_atendimento.modelos.simulado import ModeloSimulado
 from central_atendimento.orcamento import Orcamento, OrcamentoEsgotado
 from central_atendimento.rastreamento import ler_rastros
@@ -142,7 +141,7 @@ def test_reservas_simultaneas_nao_passam_do_limite(pool: Pool) -> None:
 
 @pytest.fixture
 def com_cache(pool: Pool, url_do_redis: str) -> Iterator[Atendimento]:
-    cliente = redis.Redis.from_url(url_do_redis, decode_responses=True)
+    cliente = conectar_redis(url_do_redis)
     cliente.flushdb()
     cache = CacheDeRespostas(cliente, pool, "teste")
     yield Atendimento(pool, rotear(pool, ModeloSimulado(BARATO)), cache)
@@ -186,7 +185,7 @@ def test_conversa_em_andamento_ou_com_memoria_nao_usa_o_cache(com_cache: Atendim
 
 
 def test_redis_fora_do_ar_nao_atrapalha(pool: Pool, caplog: pytest.LogCaptureFixture) -> None:
-    fora = redis.Redis(port=1, socket_connect_timeout=0.1, decode_responses=True)
+    fora = conectar_redis("redis://127.0.0.1:1/0")
     roteador = rotear(pool, ModeloSimulado(BARATO))
     atendimento = Atendimento(pool, roteador, CacheDeRespostas(fora, pool, "teste"))
     with caplog.at_level(logging.WARNING):

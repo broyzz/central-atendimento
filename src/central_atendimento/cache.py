@@ -13,6 +13,8 @@ from dataclasses import asdict, dataclass
 from importlib.resources import files
 
 import redis
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 
 from central_atendimento.banco import Pool
 from central_atendimento.texto import normalizar
@@ -23,6 +25,17 @@ VALIDADE_EM_SEGUNDOS = 24 * 60 * 60
 
 _COMUNS = files("central_atendimento").joinpath("dados", "palavras_comuns.txt")
 PALAVRAS_COMUNS = frozenset(_COMUNS.read_text(encoding="utf-8").split())
+
+
+def conectar_redis(url: str) -> redis.Redis:
+    """Desiste em meio segundo: com o Redis fora do ar, é melhor seguir sem cache."""
+    return redis.Redis.from_url(
+        url,
+        decode_responses=True,
+        socket_timeout=0.5,
+        socket_connect_timeout=0.5,
+        retry=Retry(NoBackoff(), 0),
+    )
 
 
 @dataclass(frozen=True)

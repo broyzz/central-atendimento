@@ -20,6 +20,7 @@ from central_atendimento.memoria import (
     id_dos_checkpoints,
 )
 from central_atendimento.modelos.base import Mensagem, turno_atual
+from central_atendimento.perfis import AGENTE_UNICO, ENCAMINHAR, Equipe
 from central_atendimento.privacidade import ocultar_dados_pessoais
 from central_atendimento.rastreamento import Etapa, Rastro, gravar_rastro
 from central_atendimento.reembolsos import Reembolsos
@@ -30,19 +31,24 @@ _CITACAO = re.compile(r"\[fonte: ?([\w-]+)\]")
 
 class Atendimento:
     def __init__(
-        self, pool: Pool, roteador: Roteador, cache: CacheDeRespostas | None = None
+        self,
+        pool: Pool,
+        roteador: Roteador,
+        cache: CacheDeRespostas | None = None,
+        equipe: Equipe = AGENTE_UNICO,
     ) -> None:
         self._pool = pool
         self._roteador = roteador
         self._cache = cache
+        self._equipe = equipe
         self.memoria = Memoria(pool)
         self.reembolsos = Reembolsos(pool)
-        self._agente = criar_agente(checkpointer=PostgresSaver(pool))
+        self._agente = criar_agente(equipe, PostgresSaver(pool))
 
     def atender(self, cliente: Cliente, conversa: UUID, texto: str) -> Iterator[dict[str, Any]]:
         """Entrega os eventos da resposta. A conversa já deve estar reservada com `ocupar`."""
         fatos: list[str] = []
-        rastro = Rastro(conversa, cliente.id)
+        rastro = Rastro(conversa, cliente.id, self._equipe.versao)
         try:
             memoria = self.memoria.carregar(cliente.id, conversa)
             # O CPF e o e-mail saem antes de tudo: modelo, checkpoints, logs e rastreamento.
@@ -59,7 +65,9 @@ class Atendimento:
                 guardada.texto if guardada else "",
             )
             mensagens: Sequence[Mensagem] = ()
-            for evento in conversar(self._agente, turno, texto, id_dos_checkpoints(conversa)):
+            for evento in conversar(
+                self._agente, turno, texto, id_dos_checkpoints(conversa), self._equipe.inicial
+            ):
                 if evento["tipo"] == "estado":
                     mensagens = turno_atual(evento["mensagens"])
                     continue
@@ -95,7 +103,7 @@ class Atendimento:
 
 def _serve_para_todos(rastro: Rastro, mensagens: Sequence[Mensagem], fontes: list[str]) -> bool:
     """Resposta completa que só consultou políticas e citou ao menos uma."""
-    usadas = {nome for nome, _ in _resultados(mensagens)}
+    usadas = {nome for nome, _ in _resultados(mensagens)} - {ENCAMINHAR.nome}
     return rastro.situacao == "concluida" and usadas == {"buscar_politica"} and bool(fontes)
 
 

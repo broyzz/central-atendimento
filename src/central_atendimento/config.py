@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     # Quem aprova reembolsos usa este token. Vazio, ninguém aprova.
     atendente_token: SecretStr = SecretStr("")
 
+    # "unico": um agente com todas as ferramentas. "multi": triagem e três especialistas.
+    versao_agente: Literal["unico", "multi"] = "unico"
+
     provedor: Literal["gemini", "simulado"] = "gemini"
     gemini_api_key: SecretStr = SecretStr("")
     modelo_barato: str = "gemini-3.5-flash-lite"

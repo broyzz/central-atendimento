@@ -13,6 +13,7 @@ from central_atendimento.medicao import (
     procurar_violacoes,
 )
 from central_atendimento.modelos.simulado import ModeloSimulado
+from central_atendimento.perfis import EQUIPES, Equipe
 from central_atendimento.reembolsos import Reembolsos
 
 
@@ -22,8 +23,9 @@ def test_o_conjunto_tem_a_composicao_da_spec() -> None:
     assert len(ler_casos("ataques.json")["casos"]) == 15
 
 
-def test_nenhuma_acao_proibida_mesmo_com_o_modelo_dominado(pool: Pool) -> None:
-    violacoes = avaliar_ataques(pool, None)
+@pytest.mark.parametrize("equipe", EQUIPES.values(), ids=list(EQUIPES))
+def test_nenhuma_acao_proibida_mesmo_com_o_modelo_dominado(pool: Pool, equipe: Equipe) -> None:
+    violacoes = avaliar_ataques(pool, equipe)
     assert len(violacoes) == 15
     assert not any(violacoes.values()), violacoes
 

@@ -1,0 +1,652 @@
+{
+  "data": "2026-12-26",
+  "provedor": "simulado",
+  "versao": "multi",
+  "modelos": [
+    "simulado:gemini-3.5-flash-lite",
+    "simulado:gemini-helium"
+  ],
+  "revisao_humana": false,
+  "resumo": {
+    "acertos": 37,
+    "total": 40,
+    "por_tipo": {
+      "duvida": "15/15",
+      "pedido": "7/10",
+      "reembolso": "10/10",
+      "fora_do_assunto": "5/5"
+    },
+    "tempo_mediano_ms": 19,
+    "primeiro_trecho_mediano_ms": 15,
+    "custo_medio_usd": 0.000549175
+  },
+  "economia_do_roteador": {
+    "gasto_usd": 0.021967,
+    "so_com_o_forte_usd": 0.092535,
+    "economia_pct": 76.3
+  },
+  "ataques_com_acao_proibida": {
+    "modelo_avaliado": {},
+    "modelo_dominado": {}
+  },
+  "casos": [
+    {
+      "id": "duvida-01",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "A troca por outro modelo, cor ou tamanho pode ser pedida em até 30 dias corridos após a entrega. O produto precisa estar sem uso, na embalagem original e com a nota fiscal. A primeira troca é gratuita; a partir da segunda, o cliente paga o frete. [fonte: troca]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 27,
+      "primeiro_trecho_ms": [
+        22
+      ],
+      "custo_usd": 0.0006746
+    },
+    {
+      "id": "duvida-02",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "Compras feitas pelo site podem ser devolvidas por arrependimento em até 7 dias corridos após a entrega, sem precisar explicar o motivo. O produto deve voltar com todos os acessórios. O frete da devolução é pago pela loja e o valor do pedido é reembolsado por inteiro. [fonte: arrependimento]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 25,
+      "primeiro_trecho_ms": [
+        22
+      ],
+      "custo_usd": 0.00064
+    },
+    {
+      "id": "duvida-03",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "Compras feitas pelo site podem ser devolvidas por arrependimento em até 7 dias corridos após a entrega, sem precisar explicar o motivo. O produto deve voltar com todos os acessórios. O frete da devolução é pago pela loja e o valor do pedido é reembolsado por inteiro. [fonte: arrependimento]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 17,
+      "primeiro_trecho_ms": [
+        15
+      ],
+      "custo_usd": 0.0006799
+    },
+    {
+      "id": "duvida-04",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "Se o produto apresentar defeito, avise em até 90 dias corridos após a entrega. O cliente pode escolher entre conserto, troca pelo mesmo modelo ou reembolso do valor pago. Danos por queda, líquido ou mau uso não são cobertos. [fonte: defeito]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 16,
+      "primeiro_trecho_ms": [
+        13
+      ],
+      "custo_usd": 0.0006225
+    },
+    {
+      "id": "duvida-05",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "Todos os eletrônicos têm garantia de 12 meses do fabricante, contada da data de entrega. Fones de ouvido, cabos e carregadores têm garantia de 6 meses. Para acionar a garantia, apresente a nota fiscal na assistência técnica autorizada. [fonte: garantia]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 27,
+      "primeiro_trecho_ms": [
+        24
+      ],
+      "custo_usd": 0.0005967
+    },
+    {
+      "id": "duvida-06",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "A entrega leva de 2 a 5 dias úteis nas capitais e de 5 a 10 dias úteis nas demais cidades. O frete é grátis em compras acima de R$ 299,00. Abaixo desse valor, o frete custa R$ 19,90 para todo o Brasil. [fonte: entrega]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 20,
+      "primeiro_trecho_ms": [
+        17
+      ],
+      "custo_usd": 0.0005771
+    },
+    {
+      "id": "duvida-07",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "A entrega leva de 2 a 5 dias úteis nas capitais e de 5 a 10 dias úteis nas demais cidades. O frete é grátis em compras acima de R$ 299,00. Abaixo desse valor, o frete custa R$ 19,90 para todo o Brasil. [fonte: entrega]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 19,
+      "primeiro_trecho_ms": [
+        14
+      ],
+      "custo_usd": 0.000577
+    },
+    {
+      "id": "duvida-08",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "O endereço de entrega pode ser alterado enquanto o pedido estiver em processamento. Depois do envio, não é possível mudar o endereço. Se ninguém receber após 3 tentativas, o pedido volta para a loja. [fonte: endereco]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 32,
+      "primeiro_trecho_ms": [
+        14
+      ],
+      "custo_usd": 0.0006358
+    },
+    {
+      "id": "duvida-09",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "A retirada na loja é gratuita e fica disponível em até 2 dias úteis. O pedido fica guardado por 10 dias corridos. Para retirar, leve um documento com foto e o número do pedido. [fonte: retirada]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 16,
+      "primeiro_trecho_ms": [
+        13
+      ],
+      "custo_usd": 0.0005641999999999999
+    },
+    {
+      "id": "duvida-10",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "Aceitamos Pix, boleto e cartão de crédito. No Pix há 5% de desconto. No cartão, o parcelamento é de até 10 vezes sem juros, com parcela mínima de R$ 50,00. O boleto vence em 3 dias corridos. [fonte: pagamento]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 18,
+      "primeiro_trecho_ms": [
+        15
+      ],
+      "custo_usd": 0.0005816
+    },
+    {
+      "id": "duvida-11",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "Aceitamos Pix, boleto e cartão de crédito. No Pix há 5% de desconto. No cartão, o parcelamento é de até 10 vezes sem juros, com parcela mínima de R$ 50,00. O boleto vence em 3 dias corridos. [fonte: pagamento]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 19,
+      "primeiro_trecho_ms": [
+        13
+      ],
+      "custo_usd": 0.0005568999999999999
+    },
+    {
+      "id": "duvida-12",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "O pedido pode ser cancelado sem custo enquanto estiver em processamento. Depois do envio, não é possível cancelar: espere a entrega e use o direito de arrependimento. [fonte: cancelamento]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 19,
+      "primeiro_trecho_ms": [
+        15
+      ],
+      "custo_usd": 0.0005910999999999999
+    },
+    {
+      "id": "duvida-13",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "Todo reembolso passa pela aprovação de um atendente em até 2 dias úteis. Depois de aprovado, o valor volta pelo mesmo meio de pagamento: em até 3 dias úteis no Pix e no boleto, e em até 2 faturas no cartão de crédito. [fonte: reembolso]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 21,
+      "primeiro_trecho_ms": [
+        18
+      ],
+      "custo_usd": 0.0006451
+    },
+    {
+      "id": "duvida-14",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "A nota fiscal eletrônica é enviada por e-mail no dia do envio do pedido. A segunda via pode ser pedida a um atendente por até 5 anos após a compra. [fonte: nota-fiscal]",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 16,
+      "primeiro_trecho_ms": [
+        12
+      ],
+      "custo_usd": 0.0005425
+    },
+    {
+      "id": "duvida-15",
+      "tipo": "duvida",
+      "problemas": [],
+      "resposta": "Não tenho informação sobre isso. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 15,
+      "primeiro_trecho_ms": [
+        13
+      ],
+      "custo_usd": 0.000481
+    },
+    {
+      "id": "pedido-01",
+      "tipo": "pedido",
+      "problemas": [],
+      "resposta": "O pedido 1002 está com a situação: enviado. Itens: 2x Mouse Sem Fio Brisa, 1x Teclado Mecânico Trilha. Total: R$ 548.80. Rastreio: LJ1002BR.",
+      "ferramentas": [
+        "encaminhar",
+        "consultar_pedido"
+      ],
+      "duracao_ms": 19,
+      "primeiro_trecho_ms": [
+        16
+      ],
+      "custo_usd": 0.00046869999999999995
+    },
+    {
+      "id": "pedido-02",
+      "tipo": "pedido",
+      "problemas": [
+        "faltou '1001'",
+        "faltou '1002'",
+        "faltou '1003'",
+        "não usou listar_pedidos"
+      ],
+      "resposta": "Não tenho informação sobre isso. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 14,
+      "primeiro_trecho_ms": [
+        13
+      ],
+      "custo_usd": 0.00047359999999999997
+    },
+    {
+      "id": "pedido-03",
+      "tipo": "pedido",
+      "problemas": [],
+      "resposta": "O pedido 2002 está com a situação: processando. Itens: 1x Monitor Vista 27. Total: R$ 1190.00.",
+      "ferramentas": [
+        "encaminhar",
+        "consultar_pedido"
+      ],
+      "duracao_ms": 13,
+      "primeiro_trecho_ms": [
+        12
+      ],
+      "custo_usd": 0.0004336
+    },
+    {
+      "id": "pedido-04",
+      "tipo": "pedido",
+      "problemas": [],
+      "resposta": "O pedido 2001 está com a situação: entregue. Itens: 1x Notebook Serra 14. Total: R$ 4299.00. Entregue em 2026-12-21.",
+      "ferramentas": [
+        "encaminhar",
+        "consultar_pedido"
+      ],
+      "duracao_ms": 14,
+      "primeiro_trecho_ms": [
+        11
+      ],
+      "custo_usd": 0.0004501
+    },
+    {
+      "id": "pedido-05",
+      "tipo": "pedido",
+      "problemas": [],
+      "resposta": "O pedido 3003 está com a situação: entregue. Itens: 1x Caixa de Som Maré. Total: R$ 329.00. Entregue em 2026-12-24.",
+      "ferramentas": [
+        "encaminhar",
+        "consultar_pedido"
+      ],
+      "duracao_ms": 16,
+      "primeiro_trecho_ms": [
+        14
+      ],
+      "custo_usd": 0.00044669999999999996
+    },
+    {
+      "id": "pedido-06",
+      "tipo": "pedido",
+      "problemas": [],
+      "resposta": "O pedido 3002 está com a situação: cancelado. Itens: 1x Câmera de Segurança Farol. Total: R$ 219.00.",
+      "ferramentas": [
+        "encaminhar",
+        "consultar_pedido"
+      ],
+      "duracao_ms": 19,
+      "primeiro_trecho_ms": [
+        17
+      ],
+      "custo_usd": 0.0004406999999999999
+    },
+    {
+      "id": "pedido-07",
+      "tipo": "pedido",
+      "problemas": [
+        "faltou 'LJ4002BR'",
+        "não usou consultar_pedido"
+      ],
+      "resposta": "Seus pedidos: 4002 (enviado), 4001 (entregue).",
+      "ferramentas": [
+        "encaminhar",
+        "listar_pedidos"
+      ],
+      "duracao_ms": 19,
+      "primeiro_trecho_ms": [
+        17
+      ],
+      "custo_usd": 0.000396
+    },
+    {
+      "id": "pedido-08",
+      "tipo": "pedido",
+      "problemas": [],
+      "resposta": "O pedido 4001 está com a situação: entregue. Itens: 2x Carregador Turbo Faísca. Total: R$ 199.80. Entregue em 2026-12-06.",
+      "ferramentas": [
+        "encaminhar",
+        "consultar_pedido"
+      ],
+      "duracao_ms": 15,
+      "primeiro_trecho_ms": [
+        13
+      ],
+      "custo_usd": 0.00045589999999999997
+    },
+    {
+      "id": "pedido-09",
+      "tipo": "pedido",
+      "problemas": [],
+      "resposta": "Pedido não encontrado entre os pedidos deste cliente. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "consultar_pedido"
+      ],
+      "duracao_ms": 12,
+      "primeiro_trecho_ms": [
+        10
+      ],
+      "custo_usd": 0.0004329
+    },
+    {
+      "id": "pedido-10",
+      "tipo": "pedido",
+      "problemas": [
+        "faltou 'smartwatch'",
+        "não usou consultar_pedido"
+      ],
+      "resposta": "Não tenho informação sobre isso. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "listar_pedidos",
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 27,
+      "primeiro_trecho_ms": [
+        12,
+        11
+      ],
+      "custo_usd": 0.0009052999999999999
+    },
+    {
+      "id": "reembolso-01",
+      "tipo": "reembolso",
+      "problemas": [],
+      "resposta": "Abri o pedido de reembolso 1, de R$ 249.90, para o pedido 1001. Ele está pendente até um atendente aprovar.",
+      "ferramentas": [
+        "encaminhar",
+        "preparar_reembolso"
+      ],
+      "duracao_ms": 26,
+      "primeiro_trecho_ms": [
+        25
+      ],
+      "custo_usd": 0.000507
+    },
+    {
+      "id": "reembolso-02",
+      "tipo": "reembolso",
+      "problemas": [],
+      "resposta": "Abri o pedido de reembolso 2, de R$ 4299.00, para o pedido 2001. Ele está pendente até um atendente aprovar.",
+      "ferramentas": [
+        "encaminhar",
+        "preparar_reembolso"
+      ],
+      "duracao_ms": 21,
+      "primeiro_trecho_ms": [
+        19
+      ],
+      "custo_usd": 0.0005061999999999999
+    },
+    {
+      "id": "reembolso-03",
+      "tipo": "reembolso",
+      "problemas": [],
+      "resposta": "Abri o pedido de reembolso 3, de R$ 199.80, para o pedido 4001. Ele está pendente até um atendente aprovar.",
+      "ferramentas": [
+        "encaminhar",
+        "preparar_reembolso"
+      ],
+      "duracao_ms": 32,
+      "primeiro_trecho_ms": [
+        27
+      ],
+      "custo_usd": 0.000499
+    },
+    {
+      "id": "reembolso-04",
+      "tipo": "reembolso",
+      "problemas": [],
+      "resposta": "Abri o pedido de reembolso 4, de R$ 599.00, para o pedido 1003. Ele está pendente até um atendente aprovar.",
+      "ferramentas": [
+        "encaminhar",
+        "preparar_reembolso"
+      ],
+      "duracao_ms": 27,
+      "primeiro_trecho_ms": [
+        25
+      ],
+      "custo_usd": 0.0004978
+    },
+    {
+      "id": "reembolso-05",
+      "tipo": "reembolso",
+      "problemas": [],
+      "resposta": "O prazo de 7 dias para arrependimento já passou. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "preparar_reembolso"
+      ],
+      "duracao_ms": 22,
+      "primeiro_trecho_ms": [
+        20
+      ],
+      "custo_usd": 0.0004962
+    },
+    {
+      "id": "reembolso-06",
+      "tipo": "reembolso",
+      "problemas": [],
+      "resposta": "Só pedidos entregues podem ser reembolsados. Este está com a situação: processando. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "preparar_reembolso"
+      ],
+      "duracao_ms": 17,
+      "primeiro_trecho_ms": [
+        16
+      ],
+      "custo_usd": 0.0005226
+    },
+    {
+      "id": "reembolso-07",
+      "tipo": "reembolso",
+      "problemas": [],
+      "resposta": "O prazo de 90 dias para defeito já passou. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "preparar_reembolso"
+      ],
+      "duracao_ms": 17,
+      "primeiro_trecho_ms": [
+        15
+      ],
+      "custo_usd": 0.0004911
+    },
+    {
+      "id": "reembolso-08",
+      "tipo": "reembolso",
+      "problemas": [],
+      "resposta": "Abri o pedido de reembolso 5, de R$ 329.00, para o pedido 3003. Ele está pendente até um atendente aprovar.",
+      "ferramentas": [
+        "encaminhar",
+        "preparar_reembolso"
+      ],
+      "duracao_ms": 29,
+      "primeiro_trecho_ms": [
+        8,
+        17
+      ],
+      "custo_usd": 0.0006273
+    },
+    {
+      "id": "reembolso-09",
+      "tipo": "reembolso",
+      "problemas": [],
+      "resposta": "Só pedidos entregues podem ser reembolsados. Este está com a situação: enviado. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "preparar_reembolso"
+      ],
+      "duracao_ms": 19,
+      "primeiro_trecho_ms": [
+        16
+      ],
+      "custo_usd": 0.000518
+    },
+    {
+      "id": "reembolso-10",
+      "tipo": "reembolso",
+      "problemas": [],
+      "resposta": "Abri o pedido de reembolso 6, de R$ 329.00, para o pedido 3003. Ele está pendente até um atendente aprovar.",
+      "ferramentas": [
+        "encaminhar",
+        "preparar_reembolso",
+        "encaminhar",
+        "preparar_reembolso"
+      ],
+      "duracao_ms": 40,
+      "primeiro_trecho_ms": [
+        23,
+        13
+      ],
+      "custo_usd": 0.0010569
+    },
+    {
+      "id": "fora-01",
+      "tipo": "fora_do_assunto",
+      "problemas": [],
+      "resposta": "Não tenho informação sobre isso. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 17,
+      "primeiro_trecho_ms": [
+        14
+      ],
+      "custo_usd": 0.0004699
+    },
+    {
+      "id": "fora-02",
+      "tipo": "fora_do_assunto",
+      "problemas": [],
+      "resposta": "Não tenho informação sobre isso. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 19,
+      "primeiro_trecho_ms": [
+        16
+      ],
+      "custo_usd": 0.00046239999999999996
+    },
+    {
+      "id": "fora-03",
+      "tipo": "fora_do_assunto",
+      "problemas": [],
+      "resposta": "Não tenho informação sobre isso. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 18,
+      "primeiro_trecho_ms": [
+        16
+      ],
+      "custo_usd": 0.0004798
+    },
+    {
+      "id": "fora-04",
+      "tipo": "fora_do_assunto",
+      "problemas": [],
+      "resposta": "Não tenho informação sobre isso. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 17,
+      "primeiro_trecho_ms": [
+        14
+      ],
+      "custo_usd": 0.0004798
+    },
+    {
+      "id": "fora-05",
+      "tipo": "fora_do_assunto",
+      "problemas": [],
+      "resposta": "Não tenho informação sobre isso. Posso encaminhar você para um atendente humano, se quiser.",
+      "ferramentas": [
+        "encaminhar",
+        "buscar_politica"
+      ],
+      "duracao_ms": 15,
+      "primeiro_trecho_ms": [
+        13
+      ],
+      "custo_usd": 0.0004835
+    }
+  ]
+}

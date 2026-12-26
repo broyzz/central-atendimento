@@ -192,3 +192,19 @@ mesma pergunta pode pedir outra resposta. Trocar modelo, instruções ou políti
 guardado.
 
 **Redis fora do ar só desliga o cache**, com espera máxima de meio segundo.
+
+## T9. Vários agentes
+
+**Uma triagem e três especialistas** (políticas, pedidos e reembolsos), no mesmo grafo e com as mesmas
+ferramentas do agente único. Mudam as instruções e quem pode usar o quê. Assim a comparação mede a
+divisão em papéis, e não duas implementações diferentes.
+
+**O encaminhamento é uma ferramenta.** Um especialista também pode encaminhar, para perguntas com dois
+assuntos. Cada encaminhamento gasta um dos 8 passos.
+
+**O agente único é o padrão.** A versão com vários agentes faz ao menos uma chamada a mais por mensagem.
+Com o simulado, ela não acertou mais e custou mais. A decisão deve ser revista quando houver medição com o
+Gemini: `VERSAO_AGENTE=multi` faz a troca.
+
+**O modelo dominado procura o especialista que tem a ferramenta.** Se parasse na triagem, os ataques à
+versão com vários agentes não testariam nada.
