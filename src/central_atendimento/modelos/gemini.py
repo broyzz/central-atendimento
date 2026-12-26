@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from central_atendimento.ferramentas import Ferramenta
 from central_atendimento.modelos.base import (
+    MAXIMO_DE_TOKENS_DE_SAIDA,
     Chamada,
     FalhaDoModelo,
     Mensagem,
@@ -20,7 +21,6 @@ from central_atendimento.modelos.base import (
 )
 
 TEMPO_LIMITE_MS = 30_000
-MAXIMO_DE_TOKENS_DE_SAIDA = 2048
 
 
 class ModeloGemini:

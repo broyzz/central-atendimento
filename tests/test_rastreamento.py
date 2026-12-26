@@ -1,7 +1,7 @@
 from uuid import UUID, uuid4
 
 import pytest
-from modelos_de_teste import NOME, ModeloForaDoAr, ModeloRoteirizado
+from modelos_de_teste import NOME, ModeloForaDoAr, ModeloRoteirizado, rotear
 
 from central_atendimento.acesso import Cliente
 from central_atendimento.atendimento import Atendimento, conferir_fontes
@@ -15,7 +15,7 @@ ANA = Cliente("ana", "Ana Souza")
 
 def atender(pool: Pool, modelo: Modelo, texto: str, conversa: UUID | None = None) -> UUID:
     conversa = conversa or uuid4()
-    atendimento = Atendimento(pool, modelo)
+    atendimento = Atendimento(pool, rotear(pool, modelo))
     atendimento.memoria.ocupar(ANA.id, conversa)
     list(atendimento.atender(ANA, conversa, texto))
     return conversa
@@ -52,7 +52,7 @@ def test_falha_do_modelo_fica_registrada(pool: Pool) -> None:
 def test_rastreamento_com_problema_nao_atrapalha(
     pool: Pool, caplog: pytest.LogCaptureFixture
 ) -> None:
-    atendimento = Atendimento(pool, ModeloSimulado(NOME))
+    atendimento = Atendimento(pool, rotear(pool, ModeloSimulado(NOME)))
     conversa = uuid4()
     with pool.connection() as conexao:
         conexao.execute("ALTER TABLE etapas RENAME TO etapas_fora_do_ar")
@@ -70,7 +70,7 @@ def test_rastreamento_com_problema_nao_atrapalha(
 def test_apagar_a_memoria_tira_o_conteudo_do_rastreamento(pool: Pool) -> None:
     conversa = atender(pool, ModeloSimulado(NOME), "Qual o prazo para trocar minha caixa azul?")
     assert "caixa azul" in str(ler_rastros(pool, conversa))
-    Atendimento(pool, ModeloSimulado(NOME)).memoria.apagar(ANA.id)
+    Atendimento(pool, rotear(pool, ModeloSimulado(NOME))).memoria.apagar(ANA.id)
     dados = ler_rastros(pool, conversa)
     assert "caixa azul" not in str(dados)
     assert dados["custo_total_usd"] > 0

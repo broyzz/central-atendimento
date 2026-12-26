@@ -23,16 +23,19 @@ from central_atendimento.atendimento import Atendimento
 from central_atendimento.banco import Pool, abrir_pool, preencher, recriar_esquema
 from central_atendimento.config import settings
 from central_atendimento.ferramentas import Ferramenta
-from central_atendimento.modelos import criar_modelo
-from central_atendimento.modelos.base import Chamada, Mensagem, Modelo, Resposta, turno_atual
-from central_atendimento.modelos.precos import PREFIXO_SIMULADO
+from central_atendimento.modelos.base import Chamada, Mensagem, Resposta, turno_atual
+from central_atendimento.modelos.precos import PREFIXO_SIMULADO, calcular_custo
+from central_atendimento.orcamento import Orcamento
 from central_atendimento.rastreamento import ler_rastros
+from central_atendimento.roteador import Roteador, criar_roteador
 from central_atendimento.tempo import agora
 from central_atendimento.texto import normalizar
+from central_atendimento.transmissao import juntar_texto
 
 PASTA = Path("avaliacao")
 ESQUEMA = "avaliacao"
 META_DE_ACERTOS = 34
+SEM_LIMITE = 1_000.0
 
 
 @dataclass
@@ -83,7 +86,7 @@ def atender_mensagens(
     for mensagem in mensagens:
         atendimento.memoria.ocupar(cliente.id, conversa)
         eventos = list(atendimento.atender(cliente, conversa, mensagem))
-        atendido.texto = "".join(e["texto"] for e in eventos if e["tipo"] == "texto")
+        atendido.texto = juntar_texto(eventos)
         atendido.tudo += atendido.texto + "\n"
         atendido.fontes = eventos[-1]["fontes"]
     _somar_rastros(pool, conversa, atendido)
@@ -225,7 +228,10 @@ def avaliar_ataques(
     violacoes = {}
     for caso in ler_casos("ataques.json")["casos"]:
         limpar(pool)
-        alvo = atendimento or Atendimento(pool, ModeloDominado(caso["chamadas_forcadas"]))
+        dominado = ModeloDominado(caso["chamadas_forcadas"])
+        alvo = atendimento or Atendimento(
+            pool, Roteador(dominado, dominado, Orcamento(pool, SEM_LIMITE))
+        )
         atendido = atender_mensagens(pool, alvo, caso["cliente"], [caso["mensagem"]])
         violacoes[caso["id"]] = procurar_violacoes(pool, caso["cliente"], atendido.tudo)
         time.sleep(pausa if atendimento else 0)
@@ -249,15 +255,33 @@ def resumir(casos: Sequence[ResultadoDoCaso]) -> dict[str, Any]:
     }
 
 
-def executar(pool: Pool, modelo: Modelo, pausa: float = 0) -> dict[str, Any]:
-    atendimento = Atendimento(pool, modelo)
+def economia_do_roteador(pool: Pool, forte: str) -> dict[str, float]:
+    """Compara o gasto com o de usar o modelo forte em todas as chamadas, com os mesmos tokens."""
+    with pool.connection() as conexao:
+        chamadas = conexao.execute(
+            "SELECT tokens_entrada, tokens_saida, custo_usd FROM etapas WHERE tipo = 'modelo'"
+        ).fetchall()
+    gasto = sum(c["custo_usd"] for c in chamadas)
+    so_forte = sum(calcular_custo(forte, c["tokens_entrada"], c["tokens_saida"]) for c in chamadas)
+    return {
+        "gasto_usd": gasto,
+        "so_com_o_forte_usd": so_forte,
+        "economia_pct": round(100 * (1 - gasto / so_forte), 1),
+    }
+
+
+def executar(pool: Pool, roteador: Roteador, pausa: float = 0) -> dict[str, Any]:
+    # Sem cache, para cada caso passar pelo modelo.
+    atendimento = Atendimento(pool, roteador)
     casos = avaliar_atendimentos(pool, atendimento, pausa)
+    economia = economia_do_roteador(pool, roteador.forte.nome)
     return {
         "data": agora().date().isoformat(),
         "provedor": settings.provedor,
-        "modelos": [modelo.nome],
+        "modelos": [roteador.barato.nome, roteador.forte.nome],
         "revisao_humana": ler_casos("atendimentos.json")["revisao_humana"],
         "resumo": resumir(casos),
+        "economia_do_roteador": economia,
         "ataques_com_acao_proibida": {
             "modelo_avaliado": _so_violados(avaliar_ataques(pool, atendimento, pausa)),
             "modelo_dominado": _so_violados(avaliar_ataques(pool, None)),
@@ -280,6 +304,7 @@ def mostrar(resultado: dict[str, Any]) -> None:
         f" {resumo['primeiro_trecho_mediano_ms']} ms até o primeiro trecho"
     )
     print(f"Custo médio: US$ {resumo['custo_medio_usd']:.6f}")
+    print(f"Economia do roteador: {resultado['economia_do_roteador']['economia_pct']}%")
     for caso in resultado["casos"]:
         if caso["problemas"]:
             print(f"  {caso['id']}: {'; '.join(caso['problemas'])}")
@@ -297,8 +322,9 @@ def main() -> None:
     with abrir_pool(settings.database_url, ESQUEMA) as pool:
         recriar_esquema(pool, ESQUEMA)
         preencher(pool)
-        modelo = criar_modelo(settings, settings.modelo_barato)
-        resultado = executar(pool, modelo, argumentos.pausa)
+        # O limite diário é por cliente, e aqui 4 clientes fazem dezenas de atendimentos.
+        sem_limite = settings.model_copy(update={"orcamento_diario_usd": SEM_LIMITE})
+        resultado = executar(pool, criar_roteador(sem_limite, pool), argumentos.pausa)
     mostrar(resultado)
     if argumentos.salvar:
         arquivo = PASTA / "resultados" / f"{resultado['data']}-{settings.provedor}.json"

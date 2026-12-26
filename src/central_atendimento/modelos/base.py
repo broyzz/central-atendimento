@@ -6,6 +6,8 @@ from typing import Any, Literal, NotRequired, Protocol, TypedDict
 
 from central_atendimento.ferramentas import Ferramenta
 
+MAXIMO_DE_TOKENS_DE_SAIDA = 2048
+
 
 class Chamada(TypedDict):
     """Pedido do modelo para usar uma ferramenta."""
@@ -25,6 +27,7 @@ class Mensagem(TypedDict):
     nome: NotRequired[str]  # só da ferramenta
     modelo: NotRequired[str]  # só do agente: quem gerou
     passos_originais: NotRequired[list[dict[str, Any]]]  # só do agente: formato do provedor
+    chamada_invalida: NotRequired[bool]  # só da ferramenta: o modelo errou o nome ou os argumentos
 
 
 @dataclass(frozen=True)
@@ -34,6 +37,7 @@ class Resposta:
     tokens_entrada: int = 0
     tokens_saida: int = 0
     passos_originais: list[dict[str, Any]] = field(default_factory=list)
+    modelo: str = ""  # preenchido pelo roteador
 
 
 class FalhaDoModelo(Exception):

@@ -3,10 +3,21 @@
 from collections.abc import Iterable, Iterator, Sequence
 from typing import Any
 
+from central_atendimento.banco import Pool
 from central_atendimento.ferramentas import Ferramenta
-from central_atendimento.modelos.base import Chamada, FalhaDoModelo, Mensagem, Resposta
+from central_atendimento.modelos.base import Chamada, FalhaDoModelo, Mensagem, Modelo, Resposta
+from central_atendimento.orcamento import Orcamento
+from central_atendimento.roteador import Roteador
 
 NOME = "simulado:gemini-3.5-flash-lite"
+
+SEM_LIMITE = 1_000.0
+
+
+def rotear(
+    pool: Pool, barato: Modelo, forte: Modelo | None = None, limite: float = SEM_LIMITE
+) -> Roteador:
+    return Roteador(barato, forte or barato, Orcamento(pool, limite))
 
 
 class ModeloRoteirizado:

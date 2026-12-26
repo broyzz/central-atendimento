@@ -26,11 +26,11 @@ def gravar_politica(
 ) -> None:
     """Indexa com pesos: A para o título, B para as palavras-chave e D para o texto."""
     conexao.execute(
-        "INSERT INTO politicas (id, titulo, texto, busca) VALUES (%s, %s, %s,"
+        "INSERT INTO politicas (id, titulo, palavras, texto, busca) VALUES (%s, %s, %s, %s,"
         " setweight(to_tsvector('portuguese', %s), 'A')"
         " || setweight(to_tsvector('portuguese', %s), 'B')"
         " || setweight(to_tsvector('portuguese', %s), 'D'))",
-        [id, titulo, texto, normalizar(titulo), normalizar(palavras), normalizar(texto)],
+        [id, titulo, palavras, texto, *map(normalizar, (titulo, palavras, texto))],
     )
 
 

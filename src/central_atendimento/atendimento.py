@@ -11,20 +11,30 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from central_atendimento.acesso import Cliente
 from central_atendimento.agente import Turno, conversar, criar_agente
 from central_atendimento.banco import Pool
+from central_atendimento.cache import CacheDeRespostas, RespostaGuardada
 from central_atendimento.ferramentas import Contexto
-from central_atendimento.memoria import Memoria, descrever_fato, id_dos_checkpoints
-from central_atendimento.modelos.base import Mensagem, Modelo, turno_atual
+from central_atendimento.memoria import (
+    Memoria,
+    configurar_thread,
+    descrever_fato,
+    id_dos_checkpoints,
+)
+from central_atendimento.modelos.base import Mensagem, turno_atual
 from central_atendimento.privacidade import ocultar_dados_pessoais
-from central_atendimento.rastreamento import Rastro, gravar_rastro
+from central_atendimento.rastreamento import Etapa, Rastro, gravar_rastro
 from central_atendimento.reembolsos import Reembolsos
+from central_atendimento.roteador import Roteador
 
 _CITACAO = re.compile(r"\[fonte: ?([\w-]+)\]")
 
 
 class Atendimento:
-    def __init__(self, pool: Pool, modelo: Modelo) -> None:
+    def __init__(
+        self, pool: Pool, roteador: Roteador, cache: CacheDeRespostas | None = None
+    ) -> None:
         self._pool = pool
-        self._modelo = modelo
+        self._roteador = roteador
+        self._cache = cache
         self.memoria = Memoria(pool)
         self.reembolsos = Reembolsos(pool)
         self._agente = criar_agente(checkpointer=PostgresSaver(pool))
@@ -34,14 +44,20 @@ class Atendimento:
         fatos: list[str] = []
         rastro = Rastro(conversa, cliente.id)
         try:
-            turno = Turno(
-                Contexto(self._pool, cliente, self.reembolsos, self.memoria),
-                self._modelo,
-                rastro,
-                self.memoria.carregar(cliente.id, conversa),
-            )
+            memoria = self.memoria.carregar(cliente.id, conversa)
             # O CPF e o e-mail saem antes de tudo: modelo, checkpoints, logs e rastreamento.
             texto = ocultar_dados_pessoais(texto)
+            chave = self._chave_do_cache(conversa, texto, memoria)
+            guardada = self._cache.ler(chave) if self._cache and chave else None
+            if guardada:
+                rastro.anotar(Etapa("cache", "resposta reaproveitada"))
+            turno = Turno(
+                Contexto(self._pool, cliente, self.reembolsos, self.memoria),
+                self._roteador,
+                rastro,
+                memoria,
+                guardada.texto if guardada else "",
+            )
             mensagens: Sequence[Mensagem] = ()
             for evento in conversar(self._agente, turno, texto, id_dos_checkpoints(conversa)):
                 if evento["tipo"] == "estado":
@@ -50,8 +66,14 @@ class Atendimento:
                 if evento["tipo"] == "texto":
                     rastro.marcar_primeiro_trecho()
                 yield evento
-            fatos = _extrair_fatos(mensagens)
-            fim = {"tipo": "fim", "fontes": conferir_fontes(mensagens)}
+            if guardada:
+                fontes, fatos = guardada.fontes, guardada.fatos
+            else:
+                fontes, fatos = conferir_fontes(mensagens), _extrair_fatos(mensagens)
+                if self._cache and chave and _serve_para_todos(rastro, mensagens, fontes):
+                    nova = RespostaGuardada(mensagens[-1]["texto"], fontes, fatos)
+                    self._cache.guardar(chave, nova)
+            fim = {"tipo": "fim", "fontes": fontes}
         except Exception:
             rastro.situacao = "erro"
             raise
@@ -60,6 +82,21 @@ class Atendimento:
             self.memoria.liberar(conversa, fatos)
         # Só depois de liberar, para o cliente poder responder assim que receber o fim.
         yield fim
+
+    def _chave_do_cache(self, conversa: UUID, texto: str, memoria: str) -> str | None:
+        """Só há chave no começo de uma conversa sem memória: o contexto mudaria a resposta."""
+        if self._cache is None or memoria:
+            return None
+        chave = self._cache.chave(texto)
+        if chave and self._agente.get_state(configurar_thread(conversa)).values:
+            return None
+        return chave
+
+
+def _serve_para_todos(rastro: Rastro, mensagens: Sequence[Mensagem], fontes: list[str]) -> bool:
+    """Resposta completa que só consultou políticas e citou ao menos uma."""
+    usadas = {nome for nome, _ in _resultados(mensagens)}
+    return rastro.situacao == "concluida" and usadas == {"buscar_politica"} and bool(fontes)
 
 
 def _resultados(mensagens: Sequence[Mensagem]) -> list[tuple[str, dict[str, Any]]]:

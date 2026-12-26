@@ -76,7 +76,7 @@ O cliente é identificado por um token de teste, nunca pelo texto da conversa.
 - [x] **T5.** Reembolso com aprovação e checkpoints.
 - [x] **T6.** Streaming e memória.
 - [x] **T7.** Rastreamento, avaliação e testes de ataque.
-- [ ] **T8.** Roteador, plano B, orçamento e cache.
+- [x] **T8.** Roteador, plano B, orçamento e cache.
 - [ ] **T9.** Versão com vários agentes e comparação.
 - [ ] **T10.** Teste de carga, preparação para a nuvem (sem publicar) e README.
 

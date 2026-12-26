@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
+from langchain_core.runnables import RunnableConfig
 from psycopg import Connection
 from psycopg.rows import DictRow
 
@@ -36,6 +37,10 @@ class ConversaOcupada(Exception):
 
 def id_dos_checkpoints(conversa: UUID) -> str:
     return f"conversa:{conversa}"
+
+
+def configurar_thread(conversa: UUID) -> RunnableConfig:
+    return {"configurable": {"thread_id": id_dos_checkpoints(conversa)}}
 
 
 class Memoria:

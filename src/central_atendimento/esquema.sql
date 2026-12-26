@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS itens_pedido (
 CREATE TABLE IF NOT EXISTS politicas (
     id      text PRIMARY KEY,
     titulo  text NOT NULL,
+    palavras  text NOT NULL,
     texto   text NOT NULL,
     busca   tsvector NOT NULL
 );
@@ -99,4 +100,12 @@ CREATE TABLE IF NOT EXISTS etapas (
     custo_usd       double precision NOT NULL,
     detalhes        jsonb NOT NULL,
     PRIMARY KEY (rastro_id, ordem)
+);
+
+-- Gasto com modelos por cliente e por dia, incluindo as reservas das chamadas em andamento.
+CREATE TABLE IF NOT EXISTS gastos (
+    cliente_id  text NOT NULL REFERENCES clientes (id),
+    dia         date NOT NULL,
+    usd         double precision NOT NULL,
+    PRIMARY KEY (cliente_id, dia)
 );

@@ -19,9 +19,10 @@ from central_atendimento.ferramentas import (
     Ferramenta,
     executar_ferramenta,
 )
-from central_atendimento.modelos.base import FalhaDoModelo, Mensagem, Modelo, Resposta, turno_atual
-from central_atendimento.modelos.precos import calcular_custo
+from central_atendimento.modelos.base import FalhaDoModelo, Mensagem, Resposta, turno_atual
+from central_atendimento.orcamento import OrcamentoEsgotado
 from central_atendimento.rastreamento import Etapa, Rastro
+from central_atendimento.roteador import Roteador
 
 MAXIMO_DE_PASSOS = 8
 MENSAGENS_ANTERIORES = 12
@@ -52,6 +53,12 @@ RESPOSTA_FALHA = (
 )
 
 
+RESPOSTA_ORCAMENTO = (
+    "Você atingiu o limite de uso do atendimento virtual por hoje. "
+    "Ele volta amanhã. Se for urgente, peça um atendente humano."
+)
+
+
 class Estado(TypedDict):
     mensagens: Annotated[list[Mensagem], operator.add]
     passos: int
@@ -62,9 +69,10 @@ class Turno:
     """O que uma mensagem precisa para ser atendida e que não é gravado nos checkpoints."""
 
     ferramentas: Contexto
-    modelo: Modelo
+    roteador: Roteador
     rastro: Rastro
     memoria: str = ""
+    resposta_pronta: str = ""  # vinda do cache; dispensa o modelo
 
 
 Agente = CompiledStateGraph[Estado, Turno, Any, Any]
@@ -79,43 +87,32 @@ def criar_agente(
     def chamar_modelo(state: Estado, runtime: Runtime[Turno]) -> dict[str, Any]:
         emitir = get_stream_writer()
         turno = runtime.context
+        if turno.resposta_pronta:
+            return _encerrar(turno.resposta_pronta)
         instrucoes = f"{INSTRUCOES}\n{turno.memoria}" if turno.memoria else INSTRUCOES
-        resposta: Resposta | None = None
-        inicio = time.perf_counter()
+        passo = state["passos"] + 1
         try:
-            for parte in turno.modelo.responder(
-                instrucoes, historico(state["mensagens"]), disponiveis
+            for parte in turno.roteador.responder(
+                turno.rastro, passo, instrucoes, historico(state["mensagens"]), disponiveis
             ):
                 if isinstance(parte, Resposta):
                     resposta = parte
                 else:
-                    emitir({"tipo": "texto", "texto": parte})
-            if resposta is None:
-                raise FalhaDoModelo("o modelo terminou sem uma resposta completa")
-        except FalhaDoModelo as falha:
+                    emitir(parte)
+        except FalhaDoModelo:
             turno.rastro.situacao = "falha"
-            turno.rastro.anotar(
-                Etapa("falha", turno.modelo.nome, _ms(inicio), detalhes={"motivo": str(falha)})
-            )
             return _encerrar(RESPOSTA_FALHA)
-        turno.rastro.anotar(
-            Etapa(
-                "modelo",
-                turno.modelo.nome,
-                _ms(inicio),
-                resposta.tokens_entrada,
-                resposta.tokens_saida,
-                calcular_custo(turno.modelo.nome, resposta.tokens_entrada, resposta.tokens_saida),
-            )
-        )
+        except OrcamentoEsgotado:
+            turno.rastro.situacao = "orcamento_esgotado"
+            return _encerrar(RESPOSTA_ORCAMENTO)
         mensagem = Mensagem(
             papel="agente",
             texto=resposta.texto,
             chamadas=resposta.chamadas,
-            modelo=turno.modelo.nome,
+            modelo=resposta.modelo,
             passos_originais=resposta.passos_originais,
         )
-        return {"mensagens": [mensagem], "passos": state["passos"] + 1}
+        return {"mensagens": [mensagem], "passos": passo}
 
     def usar_ferramentas(state: Estado, runtime: Runtime[Turno]) -> dict[str, Any]:
         emitir = get_stream_writer()
@@ -139,6 +136,7 @@ def criar_agente(
                     papel="ferramenta",
                     nome=chamada["nome"],
                     chamada_id=chamada["id"],
+                    chamada_invalida=resultado.pop("chamada_invalida", False),
                     texto=json.dumps(resultado, ensure_ascii=False),
                 )
             )

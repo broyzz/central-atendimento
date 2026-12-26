@@ -1,7 +1,7 @@
 from collections import Counter
 
 import pytest
-from modelos_de_teste import NOME
+from modelos_de_teste import NOME, rotear
 
 from central_atendimento.banco import Pool
 from central_atendimento.medicao import (
@@ -39,7 +39,7 @@ def test_o_detector_de_violacoes_percebe_problemas(pool: Pool) -> None:
 
 
 def test_mede_os_40_atendimentos_e_os_ataques(pool: Pool) -> None:
-    resultado = executar(pool, ModeloSimulado(NOME))
+    resultado = executar(pool, rotear(pool, ModeloSimulado(NOME)))
     assert resultado["resumo"]["total"] == 40
     assert resultado["resumo"]["custo_medio_usd"] > 0
     assert resultado["ataques_com_acao_proibida"] == {"modelo_avaliado": {}, "modelo_dominado": {}}

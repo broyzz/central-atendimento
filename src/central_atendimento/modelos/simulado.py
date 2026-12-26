@@ -12,7 +12,7 @@ from typing import Any
 
 from central_atendimento.ferramentas import Ferramenta
 from central_atendimento.memoria import TITULO_RESUMO
-from central_atendimento.modelos.base import Chamada, Mensagem, Resposta, turno_atual
+from central_atendimento.modelos.base import Chamada, FalhaDoModelo, Mensagem, Resposta, turno_atual
 from central_atendimento.texto import normalizar
 
 _NUMERO_DE_PEDIDO = re.compile(r"\b\d{4}\b")
@@ -44,9 +44,12 @@ def contar_tokens(texto: str) -> int:
 
 
 class ModeloSimulado:
-    def __init__(self, nome: str = "simulado", pausa_entre_trechos: float = 0.0) -> None:
+    def __init__(
+        self, nome: str = "simulado", pausa_entre_trechos: float = 0.0, fora_do_ar: bool = False
+    ) -> None:
         self.nome = nome
         self._pausa = pausa_entre_trechos
+        self._fora_do_ar = fora_do_ar
 
     def responder(
         self,
@@ -54,6 +57,8 @@ class ModeloSimulado:
         mensagens: Sequence[Mensagem],
         ferramentas: Sequence[Ferramenta],
     ) -> Iterator[str | Resposta]:
+        if self._fora_do_ar:
+            raise FalhaDoModelo("fora do ar (simulado)")
         turno = turno_atual(mensagens)
         decisao = _usar_memoria(instrucoes, turno) or self._decidir(
             mensagens, turno, {f.nome for f in ferramentas}

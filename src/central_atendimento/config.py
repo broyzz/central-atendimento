@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,7 +19,10 @@ class Settings(BaseSettings):
     provedor: Literal["gemini", "simulado"] = "gemini"
     gemini_api_key: SecretStr = SecretStr("")
     modelo_barato: str = "gemini-3.5-flash-lite"
+    modelo_forte: str = "gemini-helium"
+    orcamento_diario_usd: float = Field(default=0.05, ge=0)  # por cliente
     simulado_pausa_ms: int = 0  # espera entre as palavras, para o streaming ficar visível
+    simulado_barato_fora_do_ar: bool = False  # para ver o plano B funcionando
 
     conversas_simultaneas: int = 40
 

@@ -159,3 +159,36 @@ sozinho. Um teste confere se o detector de violações acusa quando deve.
 
 **As regras do simulado não foram ajustadas depois de ver os erros.** Ainda assim, o conjunto e o simulado
 têm o mesmo autor, então o acerto dele não prova nada sobre uma IA.
+
+## T8. Roteador, plano B, orçamento e cache
+
+**`gemini-3.5-flash-lite` primeiro, `gemini-helium` como reforço.** Custam US$ 0,30 / 2,50 e US$ 1,50 / 7,50
+por milhão de tokens de entrada / saída (página oficial lida em 2026-12-26). Os dois têm nível gratuito.
+
+**O roteamento usa regras do código, não um modelo.** O forte entra se a mensagem passar de 400
+caracteres, se o atendimento passar de 4 passos ou se o barato errar o nome ou os argumentos de uma
+ferramenta. Alternativa descartada: pedir a um modelo para classificar a tarefa, o que custaria uma
+chamada a mais em toda mensagem. Os valores são um ponto de partida, sem medição com o modelo real.
+
+**Na falha, o outro modelo refaz o passo.** Se o primeiro já tinha enviado texto, o evento `descartar`
+avisa a tela para apagá-lo. Limitação: os dois modelos são do Google, então uma queda geral do Gemini
+derruba ambos.
+
+**Orçamento no PostgreSQL, com reserva.** O custo máximo da chamada é reservado antes e acertado depois, em
+um só comando. Sem isso, várias conversas ao mesmo tempo passariam do limite. Alternativa descartada:
+Redis, que perderia a conta ao reiniciar. Consequência: o atendimento para um pouco antes do limite exato.
+
+**Uma chamada que falha não entra na conta.** O provedor não informa os tokens nesse caso. O gasto real
+pode ser um pouco maior que o registrado.
+
+**Só a resposta vinda do cache continua disponível depois do limite**, porque não custa nada.
+
+**O cache só aceita perguntas formadas por palavras das políticas ou palavras comuns.** Procurar dados
+pessoais para bloquear deixaria passar nomes e endereços. A lista do que é permitido faz o contrário: o
+desconhecido fica fora. A perda são os acertos de cache em perguntas com palavras incomuns.
+
+**O cache só vale na primeira mensagem de uma conversa sem memória.** Com histórico ou preferências, a
+mesma pergunta pode pedir outra resposta. Trocar modelo, instruções ou políticas invalida o que foi
+guardado.
+
+**Redis fora do ar só desliga o cache**, com espera máxima de meio segundo.

@@ -175,12 +175,12 @@ def executar_ferramenta(
     """Valida e executa. Um pedido inválido do modelo vira um erro que ele consegue ler."""
     ferramenta = next((f for f in ferramentas if f.nome == nome), None)
     if ferramenta is None:
-        return {"erro": f"A ferramenta {nome!r} não existe."}
+        return {"erro": f"A ferramenta {nome!r} não existe.", "chamada_invalida": True}
     try:
         validados = ferramenta.argumentos.model_validate(argumentos)
     except ValidationError as erro:
         problemas = "; ".join(
             f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in erro.errors(include_input=False)
         )
-        return {"erro": f"Argumentos inválidos. {problemas}"}
+        return {"erro": f"Argumentos inválidos. {problemas}", "chamada_invalida": True}
     return ferramenta.executar(contexto, validados)

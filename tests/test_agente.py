@@ -2,7 +2,7 @@ import json
 from typing import Any
 from uuid import uuid4
 
-from modelos_de_teste import NOME, ModeloForaDoAr, ModeloRoteirizado, repetir_para_sempre
+from modelos_de_teste import NOME, ModeloForaDoAr, ModeloRoteirizado, repetir_para_sempre, rotear
 
 from central_atendimento.agente import (
     MAXIMO_DE_PASSOS,
@@ -21,7 +21,11 @@ from central_atendimento.rastreamento import Rastro
 
 def atender(contexto: Contexto, modelo: Modelo, texto: str) -> tuple[str, list[str]]:
     eventos: list[dict[str, Any]] = list(
-        conversar(criar_agente(), Turno(contexto, modelo, Rastro(uuid4(), "ana")), texto)
+        conversar(
+            criar_agente(),
+            Turno(contexto, rotear(contexto.pool, modelo), Rastro(uuid4(), "ana")),
+            texto,
+        )
     )
     resposta = "".join(e["texto"] for e in eventos if e["tipo"] == "texto")
     return resposta, [e["nome"] for e in eventos if e["tipo"] == "ferramenta"]
