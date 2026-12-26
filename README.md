@@ -118,7 +118,7 @@ o sistema funciona e **não dizem nada sobre a qualidade de uma IA**. O conjunto
 | Onde | Corretas | Primeiro trecho (mediana / pior) | Resposta completa (mediana / pior) |
 |---|---|---|---|
 | Computador local, sem Docker | 20/20 | 315 / 353 ms | 710 / 808 ms |
-| GitHub Actions, em contêiner | CARGA_CI |
+| GitHub Actions, em contêiner | 20/20 | 376 / 432 ms | 768 / 868 ms |
 
 Detalhes em [avaliacao/resultados](avaliacao/resultados). Para medir com o Gemini, siga o passo 8 de
 [docs/como-testar.md](docs/como-testar.md).
