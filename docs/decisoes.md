@@ -208,3 +208,17 @@ Gemini: `VERSAO_AGENTE=multi` faz a troca.
 
 **O modelo dominado procura o especialista que tem a ferramenta.** Se parasse na triagem, os ataques à
 versão com vários agentes não testariam nada.
+
+## T10. Carga, nuvem e opções finais
+
+**O teste de carga faz perguntas que não vêm do cache.** Senão mediria só o Redis. Uma conversa sozinha é
+medida antes, como comparação.
+
+**A API em contêiner só sobe com `--profile app`.** No desenvolvimento, só o banco e o cache usam Docker.
+
+**`exemplos/sem_docker.py` roda tudo sem Docker**, com os mesmos substitutos dos testes. Serve para
+experimentar, não para uso real.
+
+**MCP Brasil como ferramenta opcional de CEP.** Ela ajuda a saber se vale o prazo das capitais. Fica
+desligada por padrão, porque depende de outro projeto e da internet. Cada consulta inicia o servidor em
+outro processo (cerca de 3 segundos). Mantê-lo aberto seria mais rápido, mas exigiria cuidar de quedas.

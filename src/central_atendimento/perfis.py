@@ -4,7 +4,7 @@ As duas usam o mesmo grafo e as mesmas ferramentas. Mudam só as instruções e 
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from pydantic import Field
@@ -129,6 +129,16 @@ VARIOS_AGENTES = Equipe(
         ),
     },
 )
+
+
+def montar_equipe(versao: Versao, extras: tuple[Ferramenta, ...] = ()) -> Equipe:
+    """Inclui as ferramentas opcionais em quem responde sobre entregas."""
+    equipe = EQUIPES[versao]
+    papel = "atendente" if versao == "unico" else "politicas"
+    perfil = equipe.perfis[papel]
+    novo = replace(perfil, ferramentas=perfil.ferramentas + extras)
+    return replace(equipe, perfis={**equipe.perfis, papel: novo})
+
 
 EQUIPES: dict[Versao, Equipe] = {"unico": AGENTE_UNICO, "multi": VARIOS_AGENTES}
 

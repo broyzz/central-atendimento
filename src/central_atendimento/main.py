@@ -1,7 +1,7 @@
 """API da Central de Atendimento."""
 
 import hmac
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
@@ -17,8 +17,9 @@ from central_atendimento.atendimento import Atendimento
 from central_atendimento.banco import Pool, abrir_pool, criar_tabelas, preencher
 from central_atendimento.cache import CacheDeRespostas, conectar_redis
 from central_atendimento.config import Settings, settings
+from central_atendimento.mcp_brasil import criar_consulta_de_cep
 from central_atendimento.memoria import ConversaDeOutroCliente, ConversaOcupada
-from central_atendimento.perfis import EQUIPES, Equipe
+from central_atendimento.perfis import Equipe, montar_equipe
 from central_atendimento.privacidade import ocultar_dados_pessoais
 from central_atendimento.rastreamento import ler_rastros
 from central_atendimento.reembolsos import (
@@ -28,7 +29,7 @@ from central_atendimento.reembolsos import (
     Situacao,
 )
 from central_atendimento.registro import configurar_logs
-from central_atendimento.roteador import Roteador, criar_roteador
+from central_atendimento.roteador import criar_roteador
 from central_atendimento.transmissao import transmitir
 
 Credencial = Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())]
@@ -70,11 +71,7 @@ ServicoDeAtendimento = Annotated[Atendimento, Depends(_atendimento)]
 ClienteIdentificado = Annotated[Cliente, Depends(_exigir_cliente)]
 
 
-def criar_app(
-    settings: Settings,
-    esquema: str = "public",
-    roteador: Callable[[Settings, Pool], Roteador] = criar_roteador,
-) -> FastAPI:
+def criar_app(settings: Settings, esquema: str = "public") -> FastAPI:
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         configurar_logs(settings.log_level)
@@ -88,9 +85,12 @@ def criar_app(
             app.state.settings = settings
             app.state.pool = pool
             app.state.executor = executor
-            equipe = EQUIPES[settings.versao_agente]
+            extras = (
+                (criar_consulta_de_cep(settings.mcp_brasil_dir),) if settings.mcp_brasil_dir else ()
+            )
+            equipe = montar_equipe(settings.versao_agente, extras)
             app.state.atendimento = Atendimento(
-                pool, roteador(settings, pool), _criar_cache(settings, pool, equipe), equipe
+                pool, criar_roteador(settings, pool), _criar_cache(settings, pool, equipe), equipe
             )
             yield
 

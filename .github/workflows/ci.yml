@@ -23,3 +23,20 @@ jobs:
       - run: docker compose up -d --wait postgres redis
       - run: uv sync --locked
       - run: uv run pytest -n auto
+
+  imagem:
+    runs-on: ubuntu-latest
+    env:
+      SIMULADO_PAUSA_MS: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked
+      - name: Sobe a API em contêiner, com PostgreSQL e Redis reais
+        run: docker compose --profile app up -d --build --wait
+      - name: Conversa pela API
+        run: uv run python exemplos/conversar.py "Qual o prazo para trocar um produto?" | tee /dev/stderr | grep -q "troca"
+      - name: Carga com 20 conversas simultâneas
+        run: uv run python -m central_atendimento.carga
+      - if: failure()
+        run: docker compose --profile app logs api

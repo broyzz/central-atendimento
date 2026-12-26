@@ -23,5 +23,21 @@ services:
       interval: 3s
       retries: 20
 
+  # A API em contêiner só sobe com `--profile app`. No desenvolvimento, ela roda fora do Docker.
+  api:
+    build: .
+    profiles: ["app"]
+    environment:
+      DATABASE_URL: postgresql://central:central@postgres:5432/central
+      REDIS_URL: redis://redis:6379/0
+      PROVEDOR: ${PROVEDOR:-simulado}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ATENDENTE_TOKEN: ${ATENDENTE_TOKEN:-teste-atendente}
+      SIMULADO_PAUSA_MS: ${SIMULADO_PAUSA_MS:-0}
+    ports: ["127.0.0.1:8006:8006"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
 volumes:
   postgres_dados:

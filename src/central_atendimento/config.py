@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     # "unico": um agente com todas as ferramentas. "multi": triagem e três especialistas.
     versao_agente: Literal["unico", "multi"] = "unico"
 
+    # Pasta do projeto MCP Brasil. Preenchida, liga a consulta de CEP.
+    mcp_brasil_dir: str = ""
+
     provedor: Literal["gemini", "simulado"] = "gemini"
     gemini_api_key: SecretStr = SecretStr("")
     modelo_barato: str = "gemini-3.5-flash-lite"
