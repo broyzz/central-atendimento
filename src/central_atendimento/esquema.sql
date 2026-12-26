@@ -33,3 +33,27 @@ CREATE TABLE IF NOT EXISTS politicas (
     busca   tsvector NOT NULL
 );
 CREATE INDEX IF NOT EXISTS politicas_busca ON politicas USING gin (busca);
+
+CREATE TABLE IF NOT EXISTS reembolsos (
+    id           integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    pedido_id    integer NOT NULL REFERENCES pedidos (id),
+    cliente_id   text NOT NULL REFERENCES clientes (id),
+    valor        numeric(10, 2) NOT NULL CHECK (valor > 0),
+    motivo       text NOT NULL CHECK (motivo IN ('arrependimento', 'defeito')),
+    situacao     text NOT NULL DEFAULT 'pendente'
+                 CHECK (situacao IN ('pendente', 'aprovado', 'recusado')),
+    criado_em    timestamptz NOT NULL DEFAULT now(),
+    decidido_em  timestamptz,
+    observacao   text,
+    CHECK ((situacao = 'pendente') = (decidido_em IS NULL))
+);
+-- Um pedido não pode ter dois reembolsos em andamento ou aprovados.
+CREATE UNIQUE INDEX IF NOT EXISTS um_reembolso_por_pedido
+    ON reembolsos (pedido_id) WHERE situacao <> 'recusado';
+
+-- O dinheiro devolvido. A chave primária impede devolver duas vezes.
+CREATE TABLE IF NOT EXISTS estornos (
+    reembolso_id  integer PRIMARY KEY REFERENCES reembolsos (id),
+    valor         numeric(10, 2) NOT NULL,
+    criado_em     timestamptz NOT NULL DEFAULT now()
+);

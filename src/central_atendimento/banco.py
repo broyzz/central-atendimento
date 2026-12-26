@@ -11,6 +11,7 @@ from decimal import Decimal
 from importlib.resources import files
 from typing import Any
 
+from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg import Connection, sql
 from psycopg.rows import DictRow, dict_row
 from psycopg_pool import ConnectionPool
@@ -48,6 +49,7 @@ def criar_tabelas(pool: Pool) -> None:
     with pool.connection() as conexao, conexao.transaction():
         conexao.execute("SELECT pg_advisory_xact_lock(%s)", [_TRAVA_DE_CRIACAO])
         conexao.execute(comandos)
+    PostgresSaver(pool).setup()  # tabelas dos checkpoints do LangGraph
 
 
 def recriar_esquema(pool: Pool, esquema: str) -> None:

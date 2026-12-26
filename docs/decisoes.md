@@ -81,3 +81,26 @@ um modelo aceite a assinatura de outro.
 **Sem chave, a API não inicia.** É melhor do que iniciar e falhar em cada conversa.
 
 **Testado só com HTTP simulado**, no formato da documentação. Falta a chave para executar de verdade.
+
+## T5. Reembolso
+
+**O reembolso é um fluxo separado da conversa.** Ele para no `interrupt` do LangGraph e fica gravado nos
+checkpoints do PostgreSQL. Alternativa descartada: parar a própria conversa. O cliente ficaria sem poder
+perguntar mais nada até alguém aprovar, talvez por dias.
+
+**O estorno e a mudança de situação são gravados na mesma transação**, e só se a situação ainda for
+`pendente`. A chave primária de `estornos` é a segunda barreira. Os checkpoints sozinhos não garantem
+execução única.
+
+**Mesma decisão duas vezes: 200 com o mesmo resultado. Decisão contrária: 409.**
+
+**Rotas de aprovação exigem o token do atendente.** A spec não dizia quem aprova. Sem isso, o próprio
+cliente poderia aprovar. Se `ATENDENTE_TOKEN` estiver vazio, ninguém aprova.
+
+**Regras conferidas pelo código:** o pedido é do cliente, foi entregue e está no prazo (7 dias por
+arrependimento, 90 por defeito). O valor é sempre o total gravado no banco. Reembolso parcial fica de fora.
+
+**Um reembolso em andamento por pedido**, com índice único. Depois de uma recusa, o cliente pode pedir de
+novo, e uma pessoa decide outra vez.
+
+**A observação do atendente é interna.** Ela não chega ao modelo nem ao cliente.

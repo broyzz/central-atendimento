@@ -2,7 +2,6 @@
 
 from central_atendimento.config import Settings
 from central_atendimento.modelos.base import Modelo
-from central_atendimento.modelos.gemini import ModeloGemini
 from central_atendimento.modelos.simulado import ModeloSimulado
 
 
@@ -18,4 +17,7 @@ def criar_modelo(settings: Settings, nome: str) -> Modelo:
         raise ConfiguracaoInvalida(
             "Preencha GEMINI_API_KEY no .env ou use PROVEDOR=simulado para testar sem chave."
         )
+    # Importado só aqui porque o SDK leva alguns segundos para carregar.
+    from central_atendimento.modelos.gemini import ModeloGemini
+
     return ModeloGemini(chave, nome)

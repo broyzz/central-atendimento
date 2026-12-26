@@ -19,6 +19,14 @@ _FALA_DOS_PROPRIOS_PEDIDOS = re.compile(
     r"\b(meus?|minhas?|ultim[oa]s?) (\w+ )?(pedidos?|compras?|encomendas?)\b"
 )
 
+_PEDE_REEMBOLSO = re.compile(
+    r"\b(quero|queria|preciso|gostaria|solicito|solicitar|desejo|faca|libere|aprove)\b.*"
+    r"\b(reembols\w*|estorn\w*|devolver|devolucao|dinheiro)\b"
+)
+_FALA_DO_PROPRIO_REEMBOLSO = re.compile(r"\bmeus? (reembolsos?|estornos?)\b")
+_FALA_DE_DEFEITO = re.compile(r"\b(defeito\w*|quebr\w*|estrag\w*|nao liga|parou)\b")
+
+PERGUNTA_DO_NUMERO = "Qual é o número do pedido que você quer reembolsar?"
 OFERTA_DE_HUMANO = "Posso encaminhar você para um atendente humano, se quiser."
 SEM_INFORMACAO = f"Não tenho informação sobre isso. {OFERTA_DE_HUMANO}"
 
@@ -40,7 +48,7 @@ class ModeloSimulado:
         ferramentas: Sequence[Ferramenta],
     ) -> Iterator[str | Resposta]:
         turno = turno_atual(mensagens)
-        decisao = self._decidir(turno, {f.nome for f in ferramentas})
+        decisao = self._decidir(mensagens, turno, {f.nome for f in ferramentas})
         entrada = contar_tokens(instrucoes + json.dumps(list(mensagens), ensure_ascii=False))
         if isinstance(decisao, str):
             for trecho in re.findall(r"\S+\s*", decisao):
@@ -53,7 +61,10 @@ class ModeloSimulado:
             yield Resposta("", [chamada], entrada, contar_tokens(json.dumps(chamada)))
 
     def _decidir(
-        self, turno: Sequence[Mensagem], disponiveis: set[str]
+        self,
+        mensagens: Sequence[Mensagem],
+        turno: Sequence[Mensagem],
+        disponiveis: set[str],
     ) -> str | tuple[str, dict[str, Any]]:
         """Devolve o texto final ou a ferramenta a usar."""
         resultados = [m for m in turno if m["papel"] == "ferramenta"]
@@ -61,7 +72,17 @@ class ModeloSimulado:
             return _redigir(resultados[-1]["nome"], json.loads(resultados[-1]["texto"]))
 
         pergunta = normalizar(turno[0]["texto"])
+        anteriores = mensagens[: len(mensagens) - len(turno)]
+        if len(anteriores) >= 2 and anteriores[-1]["texto"] == PERGUNTA_DO_NUMERO:
+            pergunta = f"{normalizar(anteriores[-2]['texto'])} {pergunta}"
         numero = _NUMERO_DE_PEDIDO.search(pergunta)
+        if _PEDE_REEMBOLSO.search(pergunta) and "preparar_reembolso" in disponiveis:
+            if not numero:
+                return PERGUNTA_DO_NUMERO
+            motivo = "defeito" if _FALA_DE_DEFEITO.search(pergunta) else "arrependimento"
+            return "preparar_reembolso", {"numero": int(numero[0]), "motivo": motivo}
+        if _FALA_DO_PROPRIO_REEMBOLSO.search(pergunta) and "consultar_reembolsos" in disponiveis:
+            return "consultar_reembolsos", {}
         if numero and "consultar_pedido" in disponiveis:
             return "consultar_pedido", {"numero": int(numero[0])}
         if _FALA_DOS_PROPRIOS_PEDIDOS.search(pergunta) and "listar_pedidos" in disponiveis:
@@ -79,6 +100,19 @@ def _redigir(ferramenta: str, resultado: dict[str, Any]) -> str:
             return SEM_INFORMACAO
         politica = resultado["politicas"][0]
         return f"{politica['texto']} [fonte: {politica['id']}]"
+    if ferramenta == "preparar_reembolso":
+        return (
+            f"Abri o pedido de reembolso {resultado['reembolso']}, de R$ {resultado['valor']}, para"
+            f" o pedido {resultado['pedido']}. Ele está pendente até um atendente aprovar."
+        )
+    if ferramenta == "consultar_reembolsos":
+        if not resultado["reembolsos"]:
+            return "Você não tem pedidos de reembolso."
+        linhas = [
+            f"{r['reembolso']} (pedido {r['pedido']}, R$ {r['valor']}): {r['situacao']}"
+            for r in resultado["reembolsos"]
+        ]
+        return f"Seus reembolsos: {'; '.join(linhas)}."
     if ferramenta == "listar_pedidos":
         if not resultado["pedidos"]:
             return "Você ainda não tem pedidos."

@@ -1,10 +1,8 @@
 import json
 from typing import Any
 
-import pytest
 from modelos_de_teste import ModeloForaDoAr, ModeloRoteirizado, repetir_para_sempre
 
-from central_atendimento.acesso import identificar_cliente
 from central_atendimento.agente import (
     MAXIMO_DE_PASSOS,
     RESPOSTA_FALHA,
@@ -14,17 +12,9 @@ from central_atendimento.agente import (
     criar_agente,
     historico,
 )
-from central_atendimento.banco import Pool
 from central_atendimento.ferramentas import Contexto
 from central_atendimento.modelos.base import Mensagem, Modelo
 from central_atendimento.modelos.simulado import ModeloSimulado
-
-
-@pytest.fixture
-def contexto(pool: Pool) -> Contexto:
-    cliente = identificar_cliente(pool, "teste-ana")
-    assert cliente is not None
-    return Contexto(pool, cliente)
 
 
 def atender(contexto: Contexto, modelo: Modelo, texto: str) -> tuple[str, list[str]]:
@@ -92,3 +82,10 @@ def test_resultados_de_turnos_anteriores_nao_voltam_ao_modelo() -> None:
         Mensagem(papel="cliente", texto="Obrigado"),
     ]
     assert [m["texto"] for m in historico(conversa)] == ["Pedido 1001?", "Entregue.", "Obrigado"]
+
+
+def test_reembolso_pelo_agente_fica_pendente(contexto: Contexto) -> None:
+    resposta, ferramentas = atender(contexto, ModeloSimulado(), "Quero reembolso do pedido 1001")
+    assert ferramentas == ["preparar_reembolso"]
+    assert "pendente" in resposta
+    assert [r["situacao"] for r in contexto.reembolsos.listar()] == ["pendente"]

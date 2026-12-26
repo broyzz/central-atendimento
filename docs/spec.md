@@ -70,7 +70,7 @@ O cliente é identificado por um token de teste, nunca pelo texto da conversa.
 - [x] **T2.** Ferramentas de consulta com controle de acesso, sem IA.
 - [x] **T3.** Agente único com modelo simulado.
 - [x] **T4.** RAG das políticas e modelo real.
-- [ ] **T5.** Reembolso com aprovação e checkpoints.
+- [x] **T5.** Reembolso com aprovação e checkpoints.
 - [ ] **T6.** Streaming e memória.
 - [ ] **T7.** Rastreamento, avaliação e testes de ataque.
 - [ ] **T8.** Roteador, plano B, orçamento e cache.

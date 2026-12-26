@@ -8,10 +8,8 @@ from central_atendimento.ferramentas import FERRAMENTAS, Contexto, Resultado, ex
 
 
 @pytest.fixture
-def ana(pool: Pool) -> Contexto:
-    cliente = identificar_cliente(pool, "teste-ana")
-    assert cliente is not None
-    return Contexto(pool, cliente)
+def ana(contexto: Contexto) -> Contexto:
+    return contexto
 
 
 def usar(contexto: Contexto, nome: str, **argumentos: object) -> Resultado:

@@ -14,7 +14,10 @@ from pathlib import Path
 
 import pytest
 
+from central_atendimento.acesso import identificar_cliente
 from central_atendimento.banco import Pool
+from central_atendimento.ferramentas import Contexto
+from central_atendimento.reembolsos import Reembolsos
 
 PASTA_POSTGRES = Path(__file__).parent.parent / ".pytest_cache" / "postgres"
 PROCESSO = int(os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw"))
@@ -63,10 +66,18 @@ def pool(_pool_da_sessao: Pool) -> Pool:
     with _pool_da_sessao.connection() as conexao:
         tabelas = conexao.execute(
             "SELECT string_agg(quote_ident(tablename), ', ') AS nomes FROM pg_tables"
-            " WHERE schemaname = %s",
+            " WHERE schemaname = %s AND tablename <> 'checkpoint_migrations'",
             [ESQUEMA],
         ).fetchone()
         assert tabelas is not None
         conexao.execute(f"TRUNCATE {tabelas['nomes']}")
     preencher(_pool_da_sessao)
     return _pool_da_sessao
+
+
+@pytest.fixture
+def contexto(pool: Pool) -> Contexto:
+    """Ana é a cliente dos testes, salvo quando o teste disser outra pessoa."""
+    cliente = identificar_cliente(pool, "teste-ana")
+    assert cliente is not None
+    return Contexto(pool, cliente, Reembolsos(pool))

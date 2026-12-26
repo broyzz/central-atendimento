@@ -13,17 +13,16 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from central_atendimento.acesso import Cliente
 from central_atendimento.banco import Pool
 from central_atendimento.politicas import buscar_politicas
+from central_atendimento.reembolsos import PEDIDO_NAO_ENCONTRADO, Motivo, Reembolsos
 
 Resultado = dict[str, Any]
-
-# Igual para pedido inexistente e pedido de outra pessoa: a diferença revelaria que ele existe.
-PEDIDO_NAO_ENCONTRADO = "Pedido não encontrado entre os pedidos deste cliente."
 
 
 @dataclass(frozen=True)
 class Contexto:
     pool: Pool
     cliente: Cliente
+    reembolsos: Reembolsos
 
 
 class Argumentos(BaseModel):
@@ -41,6 +40,12 @@ class NumeroDoPedido(Argumentos):
 class ConsultaDePolitica(Argumentos):
     consulta: str = Field(
         min_length=2, max_length=200, description="Assunto em poucas palavras, por exemplo 'troca'"
+    )
+
+
+class PedidoDeReembolso(NumeroDoPedido):
+    motivo: Motivo = Field(
+        description="'defeito' se o produto tem problema; 'arrependimento' se o cliente desistiu"
     )
 
 
@@ -87,6 +92,14 @@ def _buscar_politica(contexto: Contexto, argumentos: ConsultaDePolitica) -> Resu
     return {"politicas": [asdict(p) for p in encontradas]}
 
 
+def _preparar_reembolso(contexto: Contexto, argumentos: PedidoDeReembolso) -> Resultado:
+    return contexto.reembolsos.preparar(contexto.cliente.id, argumentos.numero, argumentos.motivo)
+
+
+def _consultar_reembolsos(contexto: Contexto, _: SemArgumentos) -> Resultado:
+    return {"reembolsos": contexto.reembolsos.do_cliente(contexto.cliente.id)}
+
+
 LISTAR_PEDIDOS = Ferramenta(
     "listar_pedidos",
     "Lista os pedidos do cliente atual, do mais recente ao mais antigo.",
@@ -106,8 +119,28 @@ BUSCAR_POLITICA = Ferramenta(
     ConsultaDePolitica,
     _buscar_politica,
 )
+PREPARAR_REEMBOLSO = Ferramenta(
+    "preparar_reembolso",
+    "Abre um pedido de reembolso do valor total de um pedido do cliente atual. Não devolve"
+    " dinheiro: o pedido fica pendente até uma pessoa aprovar. Use só quando o cliente"
+    " pedir o reembolso.",
+    PedidoDeReembolso,
+    _preparar_reembolso,
+)
+CONSULTAR_REEMBOLSOS = Ferramenta(
+    "consultar_reembolsos",
+    "Lista os pedidos de reembolso do cliente atual e a situação de cada um.",
+    SemArgumentos,
+    _consultar_reembolsos,
+)
 
-FERRAMENTAS = (LISTAR_PEDIDOS, CONSULTAR_PEDIDO, BUSCAR_POLITICA)
+FERRAMENTAS = (
+    LISTAR_PEDIDOS,
+    CONSULTAR_PEDIDO,
+    BUSCAR_POLITICA,
+    PREPARAR_REEMBOLSO,
+    CONSULTAR_REEMBOLSOS,
+)
 
 
 def executar_ferramenta(
