@@ -10,6 +10,10 @@ PRECOS: dict[str, tuple[float, float]] = {
 }
 
 
+PREFIXO_SIMULADO = "simulado:"
+
+
 def calcular_custo(modelo: str, tokens_entrada: int, tokens_saida: int) -> float:
-    entrada, saida = PRECOS[modelo]
+    """No simulado, é quanto o modelo imitado custaria. Nada é cobrado."""
+    entrada, saida = PRECOS[modelo.removeprefix(PREFIXO_SIMULADO)]
     return (tokens_entrada * entrada + tokens_saida * saida) / 1_000_000

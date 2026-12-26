@@ -73,3 +73,30 @@ CREATE TABLE IF NOT EXISTS preferencias (
     valor       text NOT NULL,
     PRIMARY KEY (cliente_id, chave)
 );
+
+-- Um rastro por mensagem atendida. Não aponta para `conversas`, que some quando a memória é apagada.
+CREATE TABLE IF NOT EXISTS rastros (
+    id                   uuid PRIMARY KEY,
+    conversa_id          uuid NOT NULL,
+    cliente_id           text NOT NULL,
+    versao               text NOT NULL,
+    iniciado_em          timestamptz NOT NULL,
+    duracao_ms           integer NOT NULL,
+    primeiro_trecho_ms   integer,
+    custo_usd            double precision NOT NULL,
+    situacao             text NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rastros_por_conversa ON rastros (conversa_id, iniciado_em);
+
+CREATE TABLE IF NOT EXISTS etapas (
+    rastro_id       uuid NOT NULL REFERENCES rastros (id) ON DELETE CASCADE,
+    ordem           integer NOT NULL,
+    tipo            text NOT NULL,
+    nome            text NOT NULL,
+    duracao_ms      integer NOT NULL,
+    tokens_entrada  integer NOT NULL,
+    tokens_saida    integer NOT NULL,
+    custo_usd       double precision NOT NULL,
+    detalhes        jsonb NOT NULL,
+    PRIMARY KEY (rastro_id, ordem)
+);

@@ -125,6 +125,12 @@ class Memoria:
             conexao.execute("DELETE FROM checkpoint_writes WHERE thread_id = ANY(%s)", [ids])
             conexao.execute("DELETE FROM conversas WHERE cliente_id = %s", [cliente_id])
             conexao.execute("DELETE FROM preferencias WHERE cliente_id = %s", [cliente_id])
+            # Tempo e custo continuam para as contas da loja, mas sem o que foi perguntado.
+            conexao.execute(
+                "UPDATE etapas SET detalhes = '{}' FROM rastros"
+                " WHERE rastros.id = etapas.rastro_id AND rastros.cliente_id = %s",
+                [cliente_id],
+            )
 
 
 def _travar_cliente(conexao: Connection[DictRow], cliente_id: str) -> None:

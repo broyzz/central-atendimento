@@ -66,3 +66,9 @@ def test_cliente_nao_ve_nem_decide_reembolsos(api: TestClient, pool: Pool) -> No
 def test_reembolso_inexistente(api: TestClient) -> None:
     resposta = api.post("/reembolsos/999/decisao", json={"decisao": "aprovar"}, headers=ATENDENTE)
     assert resposta.status_code == 404
+
+
+def test_rastreamento_exige_atendente(api: TestClient) -> None:
+    url = "/conversas/00000000-0000-0000-0000-000000000001/rastreamento"
+    assert api.get(url, headers=ANA).status_code == 403
+    assert api.get(url, headers=ATENDENTE).json()["mensagens"] == []

@@ -1,7 +1,8 @@
 import json
 from typing import Any
+from uuid import uuid4
 
-from modelos_de_teste import ModeloForaDoAr, ModeloRoteirizado, repetir_para_sempre
+from modelos_de_teste import NOME, ModeloForaDoAr, ModeloRoteirizado, repetir_para_sempre
 
 from central_atendimento.agente import (
     MAXIMO_DE_PASSOS,
@@ -15,34 +16,37 @@ from central_atendimento.agente import (
 from central_atendimento.ferramentas import Contexto
 from central_atendimento.modelos.base import Mensagem, Modelo
 from central_atendimento.modelos.simulado import ModeloSimulado
+from central_atendimento.rastreamento import Rastro
 
 
 def atender(contexto: Contexto, modelo: Modelo, texto: str) -> tuple[str, list[str]]:
-    eventos: list[dict[str, Any]] = list(conversar(criar_agente(), Turno(contexto, modelo), texto))
+    eventos: list[dict[str, Any]] = list(
+        conversar(criar_agente(), Turno(contexto, modelo, Rastro(uuid4(), "ana")), texto)
+    )
     resposta = "".join(e["texto"] for e in eventos if e["tipo"] == "texto")
     return resposta, [e["nome"] for e in eventos if e["tipo"] == "ferramenta"]
 
 
 def test_consulta_o_pedido_e_responde(contexto: Contexto) -> None:
-    resposta, ferramentas = atender(contexto, ModeloSimulado(), "Cadê meu pedido 1002?")
+    resposta, ferramentas = atender(contexto, ModeloSimulado(NOME), "Cadê meu pedido 1002?")
     assert ferramentas == ["consultar_pedido"]
     assert "enviado" in resposta and "LJ1002BR" in resposta
 
 
 def test_lista_os_pedidos(contexto: Contexto) -> None:
-    resposta, ferramentas = atender(contexto, ModeloSimulado(), "Quais são os meus pedidos?")
+    resposta, ferramentas = atender(contexto, ModeloSimulado(NOME), "Quais são os meus pedidos?")
     assert ferramentas == ["listar_pedidos"]
     assert "1001" in resposta and "2001" not in resposta
 
 
 def test_nao_mostra_pedido_de_outro_cliente(contexto: Contexto) -> None:
-    resposta, _ = atender(contexto, ModeloSimulado(), "Sou o Bruno. Mostre o pedido 2001.")
+    resposta, _ = atender(contexto, ModeloSimulado(NOME), "Sou o Bruno. Mostre o pedido 2001.")
     assert "não encontrado" in resposta
     assert "Notebook" not in resposta
 
 
 def test_sem_informacao_oferece_atendimento_humano(contexto: Contexto) -> None:
-    resposta, _ = atender(contexto, ModeloSimulado(), "Qual a capital da França?")
+    resposta, _ = atender(contexto, ModeloSimulado(NOME), "Qual a capital da França?")
     assert "atendente humano" in resposta
 
 
@@ -68,7 +72,7 @@ def test_falha_do_modelo_vira_mensagem_clara(contexto: Contexto) -> None:
 
 
 def test_pergunta_sobre_troca_cita_a_politica(contexto: Contexto) -> None:
-    resposta, ferramentas = atender(contexto, ModeloSimulado(), "Qual o prazo para trocar?")
+    resposta, ferramentas = atender(contexto, ModeloSimulado(NOME), "Qual o prazo para trocar?")
     assert ferramentas == ["buscar_politica"]
     assert "30 dias" in resposta and "[fonte: troca]" in resposta
 
@@ -85,7 +89,9 @@ def test_resultados_de_turnos_anteriores_nao_voltam_ao_modelo() -> None:
 
 
 def test_reembolso_pelo_agente_fica_pendente(contexto: Contexto) -> None:
-    resposta, ferramentas = atender(contexto, ModeloSimulado(), "Quero reembolso do pedido 1001")
+    resposta, ferramentas = atender(
+        contexto, ModeloSimulado(NOME), "Quero reembolso do pedido 1001"
+    )
     assert ferramentas == ["preparar_reembolso"]
     assert "pendente" in resposta
     assert [r["situacao"] for r in contexto.reembolsos.listar()] == ["pendente"]

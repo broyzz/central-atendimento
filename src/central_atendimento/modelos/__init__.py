@@ -2,6 +2,7 @@
 
 from central_atendimento.config import Settings
 from central_atendimento.modelos.base import Modelo
+from central_atendimento.modelos.precos import PRECOS, PREFIXO_SIMULADO
 from central_atendimento.modelos.simulado import ModeloSimulado
 
 
@@ -10,8 +11,10 @@ class ConfiguracaoInvalida(Exception):
 
 
 def criar_modelo(settings: Settings, nome: str) -> Modelo:
+    if nome not in PRECOS:
+        raise ConfiguracaoInvalida(f"Inclua o preço de {nome!r} em modelos/precos.py.")
     if settings.provedor == "simulado":
-        return ModeloSimulado(f"simulado:{nome}", settings.simulado_pausa_ms / 1000)
+        return ModeloSimulado(f"{PREFIXO_SIMULADO}{nome}", settings.simulado_pausa_ms / 1000)
     chave = settings.gemini_api_key.get_secret_value()
     if not chave:
         raise ConfiguracaoInvalida(

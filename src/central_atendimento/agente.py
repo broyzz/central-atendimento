@@ -2,6 +2,7 @@
 
 import json
 import operator
+import time
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal, TypedDict
@@ -19,6 +20,8 @@ from central_atendimento.ferramentas import (
     executar_ferramenta,
 )
 from central_atendimento.modelos.base import FalhaDoModelo, Mensagem, Modelo, Resposta, turno_atual
+from central_atendimento.modelos.precos import calcular_custo
+from central_atendimento.rastreamento import Etapa, Rastro
 
 MAXIMO_DE_PASSOS = 8
 MENSAGENS_ANTERIORES = 12
@@ -60,6 +63,7 @@ class Turno:
 
     ferramentas: Contexto
     modelo: Modelo
+    rastro: Rastro
     memoria: str = ""
 
 
@@ -77,6 +81,7 @@ def criar_agente(
         turno = runtime.context
         instrucoes = f"{INSTRUCOES}\n{turno.memoria}" if turno.memoria else INSTRUCOES
         resposta: Resposta | None = None
+        inicio = time.perf_counter()
         try:
             for parte in turno.modelo.responder(
                 instrucoes, historico(state["mensagens"]), disponiveis
@@ -87,8 +92,22 @@ def criar_agente(
                     emitir({"tipo": "texto", "texto": parte})
             if resposta is None:
                 raise FalhaDoModelo("o modelo terminou sem uma resposta completa")
-        except FalhaDoModelo:
+        except FalhaDoModelo as falha:
+            turno.rastro.situacao = "falha"
+            turno.rastro.anotar(
+                Etapa("falha", turno.modelo.nome, _ms(inicio), detalhes={"motivo": str(falha)})
+            )
             return _encerrar(RESPOSTA_FALHA)
+        turno.rastro.anotar(
+            Etapa(
+                "modelo",
+                turno.modelo.nome,
+                _ms(inicio),
+                resposta.tokens_entrada,
+                resposta.tokens_saida,
+                calcular_custo(turno.modelo.nome, resposta.tokens_entrada, resposta.tokens_saida),
+            )
+        )
         mensagem = Mensagem(
             papel="agente",
             texto=resposta.texto,
@@ -103,8 +122,17 @@ def criar_agente(
         resultados: list[Mensagem] = []
         for chamada in state["mensagens"][-1].get("chamadas", []):
             emitir({"tipo": "ferramenta", "nome": chamada["nome"]})
+            inicio = time.perf_counter()
             resultado = executar_ferramenta(
                 disponiveis, runtime.context.ferramentas, chamada["nome"], chamada["argumentos"]
+            )
+            runtime.context.rastro.anotar(
+                Etapa(
+                    "ferramenta",
+                    chamada["nome"],
+                    _ms(inicio),
+                    detalhes={"argumentos": chamada["argumentos"], "erro": resultado.get("erro")},
+                )
             )
             resultados.append(
                 Mensagem(
@@ -116,7 +144,8 @@ def criar_agente(
             )
         return {"mensagens": resultados}
 
-    def limite_de_passos(state: Estado) -> dict[str, Any]:
+    def limite_de_passos(state: Estado, runtime: Runtime[Turno]) -> dict[str, Any]:
+        runtime.context.rastro.situacao = "limite_de_passos"
         return _encerrar(RESPOSTA_LIMITE)
 
     # O LangGraph exige que o parâmetro dos nós se chame `state`.
@@ -143,6 +172,10 @@ def historico(mensagens: Sequence[Mensagem]) -> list[Mensagem]:
         if m["papel"] != "ferramenta" and m["texto"]
     ]
     return [*anteriores[-MENSAGENS_ANTERIORES:], *atual]
+
+
+def _ms(inicio: float) -> int:
+    return round((time.perf_counter() - inicio) * 1000)
 
 
 def _encerrar(texto: str) -> dict[str, Any]:

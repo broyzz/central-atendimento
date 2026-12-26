@@ -6,12 +6,14 @@ from typing import Any
 from central_atendimento.ferramentas import Ferramenta
 from central_atendimento.modelos.base import Chamada, FalhaDoModelo, Mensagem, Resposta
 
+NOME = "simulado:gemini-3.5-flash-lite"
+
 
 class ModeloRoteirizado:
     """Responde cada passo com o item seguinte do roteiro: um texto ou uma lista de chamadas."""
 
     def __init__(
-        self, roteiro: Iterable[str | list[tuple[str, dict[str, Any]]]], nome: str = "roteiro"
+        self, roteiro: Iterable[str | list[tuple[str, dict[str, Any]]]], nome: str = NOME
     ) -> None:
         self.nome = nome
         self.recebidas: list[list[Mensagem]] = []
@@ -36,7 +38,7 @@ class ModeloRoteirizado:
 
 
 class ModeloForaDoAr:
-    def __init__(self, nome: str = "fora-do-ar", antes_de_falhar: str = "") -> None:
+    def __init__(self, nome: str = NOME, antes_de_falhar: str = "") -> None:
         self.nome = nome
         self.chamadas = 0
         self._antes = antes_de_falhar

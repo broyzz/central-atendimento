@@ -19,7 +19,7 @@ from central_atendimento.main import criar_app
 
 ANA = {"Authorization": "Bearer teste-ana"}
 BRUNO = {"Authorization": "Bearer teste-bruno"}
-PAUSA_MS = 15
+PAUSA_MS = 10
 
 
 @pytest.fixture(scope="module")

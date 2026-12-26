@@ -15,6 +15,7 @@ from central_atendimento.ferramentas import Contexto
 from central_atendimento.memoria import Memoria, descrever_fato, id_dos_checkpoints
 from central_atendimento.modelos.base import Mensagem, Modelo, turno_atual
 from central_atendimento.privacidade import ocultar_dados_pessoais
+from central_atendimento.rastreamento import Rastro, gravar_rastro
 from central_atendimento.reembolsos import Reembolsos
 
 _CITACAO = re.compile(r"\[fonte: ?([\w-]+)\]")
@@ -31,10 +32,12 @@ class Atendimento:
     def atender(self, cliente: Cliente, conversa: UUID, texto: str) -> Iterator[dict[str, Any]]:
         """Entrega os eventos da resposta. A conversa já deve estar reservada com `ocupar`."""
         fatos: list[str] = []
+        rastro = Rastro(conversa, cliente.id)
         try:
             turno = Turno(
                 Contexto(self._pool, cliente, self.reembolsos, self.memoria),
                 self._modelo,
+                rastro,
                 self.memoria.carregar(cliente.id, conversa),
             )
             # O CPF e o e-mail saem antes de tudo: modelo, checkpoints, logs e rastreamento.
@@ -43,11 +46,17 @@ class Atendimento:
             for evento in conversar(self._agente, turno, texto, id_dos_checkpoints(conversa)):
                 if evento["tipo"] == "estado":
                     mensagens = turno_atual(evento["mensagens"])
-                else:
-                    yield evento
+                    continue
+                if evento["tipo"] == "texto":
+                    rastro.marcar_primeiro_trecho()
+                yield evento
             fatos = _extrair_fatos(mensagens)
             fim = {"tipo": "fim", "fontes": conferir_fontes(mensagens)}
+        except Exception:
+            rastro.situacao = "erro"
+            raise
         finally:
+            gravar_rastro(self._pool, rastro)
             self.memoria.liberar(conversa, fatos)
         # Só depois de liberar, para o cliente poder responder assim que receber o fim.
         yield fim

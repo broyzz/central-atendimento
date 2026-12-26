@@ -33,6 +33,9 @@ Porta 8006. PostgreSQL na porta 5446 e Redis na 6386.
 - `GET /reembolsos?situacao=pendente` lista os pedidos de aprovação.
 - `POST /reembolsos/{id}/decisao` aprova ou recusa.
 - `DELETE /clientes/{id}/memoria` apaga a memória.
+- `GET /conversas/{id}/rastreamento` mostra etapas, ferramentas, tempo e custo. (Incluída na T7: o critério do R11 pede para ver esses dados e não havia rota para isso.)
+
+As rotas de reembolso e de rastreamento exigem o token do atendente. (Incluído na T5: sem isso, o cliente poderia aprovar o próprio reembolso.)
 
 O cliente é identificado por um token de teste, nunca pelo texto da conversa.
 
@@ -72,7 +75,7 @@ O cliente é identificado por um token de teste, nunca pelo texto da conversa.
 - [x] **T4.** RAG das políticas e modelo real.
 - [x] **T5.** Reembolso com aprovação e checkpoints.
 - [x] **T6.** Streaming e memória.
-- [ ] **T7.** Rastreamento, avaliação e testes de ataque.
+- [x] **T7.** Rastreamento, avaliação e testes de ataque.
 - [ ] **T8.** Roteador, plano B, orçamento e cache.
 - [ ] **T9.** Versão com vários agentes e comparação.
 - [ ] **T10.** Teste de carga, preparação para a nuvem (sem publicar) e README.

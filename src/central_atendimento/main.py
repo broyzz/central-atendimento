@@ -20,6 +20,7 @@ from central_atendimento.memoria import ConversaDeOutroCliente, ConversaOcupada
 from central_atendimento.modelos import criar_modelo
 from central_atendimento.modelos.base import Modelo
 from central_atendimento.privacidade import ocultar_dados_pessoais
+from central_atendimento.rastreamento import ler_rastros
 from central_atendimento.reembolsos import (
     Decisao,
     DecisaoConflitante,
@@ -107,6 +108,10 @@ def criar_app(settings: Settings, esquema: str = "public", modelo: Modelo | None
             media_type="text/event-stream",
             headers={"Cache-Control": "no-store"},
         )
+
+    @app.get("/conversas/{id}/rastreamento", dependencies=[Depends(_exigir_atendente)])
+    def ver_rastreamento(id: UUID, request: Request) -> dict[str, Any]:
+        return ler_rastros(request.app.state.pool, id)
 
     @app.delete("/clientes/{id}/memoria", status_code=204)
     def apagar_memoria(

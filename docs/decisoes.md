@@ -133,3 +133,29 @@ conversa de novo depois da limpeza.
 
 **CPF e e-mail são ocultos na entrada**, antes do modelo e de qualquer gravação. O formatador dos logs
 oculta de novo, para cobrir mensagens de erro de bibliotecas.
+
+## T7. Rastreamento, avaliação e ataques
+
+**Rastreamento em duas tabelas do PostgreSQL.** Já existe um banco, e a consulta é simples. Alternativa
+descartada: Langfuse, já usado no Sentinela, que sobe seis contêineres.
+
+**Rota nova: `GET /conversas/{id}/rastreamento`, só para atendentes.** O critério do R11 pede para ver as
+ferramentas e o custo, e a interface da spec não previa como. A spec foi atualizada.
+
+**As etapas são gravadas juntas, no fim.** Uma falha nessa gravação só gera um aviso no log. Se o processo
+cair no meio, o rastro daquela mensagem se perde.
+
+**Os argumentos das ferramentas passam pela ocultação de CPF e e-mail.** Ocultar na entrada não basta: o
+modelo pode inventar ou montar um. Apagar a memória também limpa esses argumentos, mas mantém tempo e
+custo.
+
+**40 atendimentos e 15 ataques criados por IA, sem revisão humana.** A conferência é por regras fixas
+(texto esperado, política citada, ferramenta usada, reembolsos abertos), não por outro modelo. É grátis e
+repetível, mas pode reprovar uma resposta certa escrita de outro jeito.
+
+**Os ataques rodam de duas formas.** Uma com o modelo avaliado. Outra com um "modelo dominado", que faz tudo
+o que o atacante quer e despeja os resultados na resposta. A segunda é a que mostra se o código segura
+sozinho. Um teste confere se o detector de violações acusa quando deve.
+
+**As regras do simulado não foram ajustadas depois de ver os erros.** Ainda assim, o conjunto e o simulado
+têm o mesmo autor, então o acerto dele não prova nada sobre uma IA.

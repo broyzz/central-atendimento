@@ -13,6 +13,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from psycopg import sql
 
 from central_atendimento.acesso import identificar_cliente
 from central_atendimento.banco import Pool
@@ -21,6 +22,7 @@ from central_atendimento.memoria import Memoria
 from central_atendimento.reembolsos import Reembolsos
 
 PASTA_POSTGRES = Path(__file__).parent.parent / ".pytest_cache" / "postgres"
+TABELAS_FIXAS = ["clientes", "pedidos", "itens_pedido", "politicas", "checkpoint_migrations"]
 PROCESSO = int(os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw"))
 ESQUEMA = f"testes_{PROCESSO}"
 
@@ -52,27 +54,32 @@ def url_do_redis() -> str:
 
 @pytest.fixture(scope="session")
 def _pool_da_sessao(url_do_banco: str) -> Iterator[Pool]:
-    from central_atendimento.banco import abrir_pool, recriar_esquema
+    from central_atendimento.banco import abrir_pool, preencher, recriar_esquema
 
+    # São dados descartáveis: não vale esperar o disco a cada gravação.
+    os.environ["PGOPTIONS"] = "-c synchronous_commit=off"
     with abrir_pool(url_do_banco, ESQUEMA) as pool:
         recriar_esquema(pool, ESQUEMA)
+        preencher(pool)
         yield pool
 
 
 @pytest.fixture
 def pool(_pool_da_sessao: Pool) -> Pool:
-    """Banco com a loja fictícia recém-preenchida. Só apaga as linhas, que é mais rápido."""
-    from central_atendimento.banco import preencher
+    """Banco com a loja fictícia e sem nada do teste anterior.
 
+    Clientes, pedidos e políticas são preenchidos uma vez só: nenhum teste pode alterá-los.
+    """
     with _pool_da_sessao.connection() as conexao:
-        tabelas = conexao.execute(
-            "SELECT string_agg(quote_ident(tablename), ', ') AS nomes FROM pg_tables"
-            " WHERE schemaname = %s AND tablename <> 'checkpoint_migrations'",
-            [ESQUEMA],
-        ).fetchone()
-        assert tabelas is not None
-        conexao.execute(f"TRUNCATE {tabelas['nomes']}")
-    preencher(_pool_da_sessao)
+        linhas = conexao.execute(
+            "SELECT tablename FROM pg_tables WHERE schemaname = %s AND tablename <> ALL(%s)"
+            # `reembolsos` por último, porque outras tabelas apontam para ela.
+            " ORDER BY tablename = 'reembolsos'",
+            [ESQUEMA, TABELAS_FIXAS],
+        ).fetchall()
+        for linha in linhas:
+            nome = sql.Identifier(linha["tablename"])
+            conexao.execute(sql.SQL("DELETE FROM {}").format(nome))
     return _pool_da_sessao
 
 
