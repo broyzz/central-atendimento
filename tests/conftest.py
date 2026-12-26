@@ -1,0 +1,61 @@
+"""Serviços usados pelos testes.
+
+Com TEST_DATABASE_URL e TEST_REDIS_URL (GitHub Actions), usa PostgreSQL e Redis reais.
+Sem elas, usa um PostgreSQL embutido e um Redis simulado, para dispensar o Docker.
+Nunca usa o banco do .env, porque os testes apagam os dados.
+"""
+
+import os
+import threading
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from central_atendimento.banco import Pool
+
+PASTA_POSTGRES = Path(__file__).parent.parent / ".pytest_cache" / "postgres"
+ESQUEMA = "testes"
+
+
+def _postgres_embutido() -> str:
+    import pixeltable_pgserver
+
+    PASTA_POSTGRES.parent.mkdir(exist_ok=True)
+    return str(pixeltable_pgserver.get_server(PASTA_POSTGRES, cleanup_mode="stop").get_uri())
+
+
+def _redis_simulado() -> str:
+    from fakeredis import TcpFakeServer
+
+    servidor = TcpFakeServer(("127.0.0.1", 0))
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    return f"redis://127.0.0.1:{servidor.server_address[1]}/0"
+
+
+@pytest.fixture(scope="session")
+def url_do_banco() -> str:
+    return os.environ.get("TEST_DATABASE_URL") or _postgres_embutido()
+
+
+@pytest.fixture(scope="session")
+def url_do_redis() -> str:
+    return os.environ.get("TEST_REDIS_URL") or _redis_simulado()
+
+
+@pytest.fixture(scope="session")
+def _pool_da_sessao(url_do_banco: str) -> Iterator[Pool]:
+    from central_atendimento.banco import abrir_pool
+
+    with abrir_pool(url_do_banco, ESQUEMA) as pool:
+        yield pool
+
+
+@pytest.fixture
+def pool(_pool_da_sessao: Pool) -> Pool:
+    """Banco com a loja fictícia recém-preenchida."""
+    from central_atendimento.banco import preencher, recriar_esquema
+
+    recriar_esquema(_pool_da_sessao, ESQUEMA)
+    preencher(_pool_da_sessao)
+    return _pool_da_sessao

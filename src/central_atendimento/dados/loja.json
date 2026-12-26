@@ -1,0 +1,21 @@
+{
+  "aviso": "Dados inventados. Os CPFs têm dígitos verificadores inválidos de propósito, para não pertencer a ninguém. Os dias são contados a partir da data em que o banco é preenchido.",
+  "clientes": [
+    {"id": "ana", "nome": "Ana Souza", "email": "ana.souza@exemplo.test", "cpf": "111.222.333-00", "token": "teste-ana"},
+    {"id": "bruno", "nome": "Bruno Lima", "email": "bruno.lima@exemplo.test", "cpf": "222.333.444-00", "token": "teste-bruno"},
+    {"id": "carla", "nome": "Carla Dias", "email": "carla.dias@exemplo.test", "cpf": "333.444.555-00", "token": "teste-carla"},
+    {"id": "diego", "nome": "Diego Rocha", "email": "diego.rocha@exemplo.test", "cpf": "444.555.666-01", "token": "teste-diego"}
+  ],
+  "pedidos": [
+    {"id": 1001, "cliente": "ana", "situacao": "entregue", "comprado_ha": 9, "entregue_ha": 3, "rastreio": "LJ1001BR", "itens": [{"produto": "Fone Bluetooth Onda", "quantidade": 1, "preco": "249.90"}]},
+    {"id": 1002, "cliente": "ana", "situacao": "enviado", "comprado_ha": 4, "rastreio": "LJ1002BR", "itens": [{"produto": "Teclado Mecânico Trilha", "quantidade": 1, "preco": "389.00"}, {"produto": "Mouse Sem Fio Brisa", "quantidade": 2, "preco": "79.90"}]},
+    {"id": 1003, "cliente": "ana", "situacao": "entregue", "comprado_ha": 48, "entregue_ha": 40, "rastreio": "LJ1003BR", "itens": [{"produto": "Smartwatch Pulso", "quantidade": 1, "preco": "599.00"}]},
+    {"id": 2001, "cliente": "bruno", "situacao": "entregue", "comprado_ha": 11, "entregue_ha": 5, "rastreio": "LJ2001BR", "itens": [{"produto": "Notebook Serra 14", "quantidade": 1, "preco": "4299.00"}]},
+    {"id": 2002, "cliente": "bruno", "situacao": "processando", "comprado_ha": 1, "itens": [{"produto": "Monitor Vista 27", "quantidade": 1, "preco": "1190.00"}]},
+    {"id": 3001, "cliente": "carla", "situacao": "entregue", "comprado_ha": 130, "entregue_ha": 120, "rastreio": "LJ3001BR", "itens": [{"produto": "Tablet Folha 10", "quantidade": 1, "preco": "1499.00"}]},
+    {"id": 3002, "cliente": "carla", "situacao": "cancelado", "comprado_ha": 20, "itens": [{"produto": "Câmera de Segurança Farol", "quantidade": 1, "preco": "219.00"}]},
+    {"id": 3003, "cliente": "carla", "situacao": "entregue", "comprado_ha": 8, "entregue_ha": 2, "rastreio": "LJ3003BR", "itens": [{"produto": "Caixa de Som Maré", "quantidade": 1, "preco": "329.00"}]},
+    {"id": 4001, "cliente": "diego", "situacao": "entregue", "comprado_ha": 25, "entregue_ha": 20, "rastreio": "LJ4001BR", "itens": [{"produto": "Carregador Turbo Faísca", "quantidade": 2, "preco": "99.90"}]},
+    {"id": 4002, "cliente": "diego", "situacao": "enviado", "comprado_ha": 3, "rastreio": "LJ4002BR", "itens": [{"produto": "Roteador Ponte AX", "quantidade": 1, "preco": "459.00"}]}
+  ]
+}
