@@ -32,3 +32,21 @@ quais números existem.
 
 **Argumentos inválidos voltam como erro legível, não como exceção.** O modelo pode corrigir e tentar de
 novo. Argumentos extras são recusados, para uma tentativa de passar `cliente_id` ficar visível.
+
+## T3. Agente único
+
+**LangGraph com dois nós, `modelo` e `ferramentas`.** O grafo dá o ciclo, o streaming e, na T5, os
+checkpoints. Alternativa descartada: o agente pronto da biblioteca, que esconderia os pontos em que o
+código precisa conferir permissões, orçamento e limite.
+
+**Interface própria de modelo (`Modelo`), sem as classes do LangChain.** São um método e dois
+formatos. O simulado e o Gemini a implementam, e os testes criam modelos falsos em poucas linhas.
+
+**Passo = uma chamada ao modelo.** Na oitava, se ele ainda pedir ferramentas, a conversa termina com uma
+mensagem fixa que oferece atendimento humano.
+
+**Falha do modelo vira resposta, não exceção.** Assim a conversa gravada nunca fica com uma pergunta sem
+resposta, o que confundiria a mensagem seguinte.
+
+**O modelo simulado usa palavras-chave.** Ele testa o sistema sem custo. Os acertos dele não medem a
+qualidade de um modelo real.

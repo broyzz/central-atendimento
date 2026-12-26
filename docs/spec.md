@@ -68,7 +68,7 @@ O cliente é identificado por um token de teste, nunca pelo texto da conversa.
 ## Tarefas
 - [x] **T1.** Banco fictício com clientes, pedidos e políticas.
 - [x] **T2.** Ferramentas de consulta com controle de acesso, sem IA.
-- [ ] **T3.** Agente único com modelo simulado.
+- [x] **T3.** Agente único com modelo simulado.
 - [ ] **T4.** RAG das políticas e modelo real.
 - [ ] **T5.** Reembolso com aprovação e checkpoints.
 - [ ] **T6.** Streaming e memória.
