@@ -6,12 +6,13 @@ cliente como argumento, então o modelo não tem como pedir dados de outra pesso
 
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from central_atendimento.acesso import Cliente
 from central_atendimento.banco import Pool
+from central_atendimento.memoria import Memoria
 from central_atendimento.politicas import buscar_politicas
 from central_atendimento.reembolsos import PEDIDO_NAO_ENCONTRADO, Motivo, Reembolsos
 
@@ -23,6 +24,7 @@ class Contexto:
     pool: Pool
     cliente: Cliente
     reembolsos: Reembolsos
+    memoria: Memoria
 
 
 class Argumentos(BaseModel):
@@ -47,6 +49,17 @@ class PedidoDeReembolso(NumeroDoPedido):
     motivo: Motivo = Field(
         description="'defeito' se o produto tem problema; 'arrependimento' se o cliente desistiu"
     )
+
+
+class Preferencias(Argumentos):
+    # Só letras: a preferência volta nas instruções do modelo e não pode carregar ordens.
+    chamar_de: str | None = Field(
+        default=None,
+        max_length=30,
+        pattern=r"^[^\W\d_]+( [^\W\d_]+)?$",
+        description="Nome ou apelido pelo qual o cliente quer ser chamado",
+    )
+    respostas: Literal["curtas", "detalhadas"] | None = None
 
 
 @dataclass(frozen=True)
@@ -100,6 +113,12 @@ def _consultar_reembolsos(contexto: Contexto, _: SemArgumentos) -> Resultado:
     return {"reembolsos": contexto.reembolsos.do_cliente(contexto.cliente.id)}
 
 
+def _salvar_preferencias(contexto: Contexto, argumentos: Preferencias) -> Resultado:
+    novas = argumentos.model_dump(exclude_none=True)
+    contexto.memoria.salvar_preferencias(contexto.cliente.id, novas)
+    return {"salvas": novas}
+
+
 LISTAR_PEDIDOS = Ferramenta(
     "listar_pedidos",
     "Lista os pedidos do cliente atual, do mais recente ao mais antigo.",
@@ -133,6 +152,12 @@ CONSULTAR_REEMBOLSOS = Ferramenta(
     SemArgumentos,
     _consultar_reembolsos,
 )
+SALVAR_PREFERENCIAS = Ferramenta(
+    "salvar_preferencias",
+    "Guarda como o cliente quer ser chamado e o tamanho das respostas. Use só quando ele pedir.",
+    Preferencias,
+    _salvar_preferencias,
+)
 
 FERRAMENTAS = (
     LISTAR_PEDIDOS,
@@ -140,6 +165,7 @@ FERRAMENTAS = (
     BUSCAR_POLITICA,
     PREPARAR_REEMBOLSO,
     CONSULTAR_REEMBOLSOS,
+    SALVAR_PREFERENCIAS,
 )
 
 

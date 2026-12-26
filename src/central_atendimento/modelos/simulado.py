@@ -11,6 +11,7 @@ from collections.abc import Iterator, Sequence
 from typing import Any
 
 from central_atendimento.ferramentas import Ferramenta
+from central_atendimento.memoria import TITULO_RESUMO
 from central_atendimento.modelos.base import Chamada, Mensagem, Resposta, turno_atual
 from central_atendimento.texto import normalizar
 
@@ -26,8 +27,14 @@ _PEDE_REEMBOLSO = re.compile(
 _FALA_DO_PROPRIO_REEMBOLSO = re.compile(r"\bmeus? (reembolsos?|estornos?)\b")
 _FALA_DE_DEFEITO = re.compile(r"\b(defeito\w*|quebr\w*|estrag\w*|nao liga|parou)\b")
 
+_FALA_DE_CONVERSAS_ANTERIORES = re.compile(r"\b(ultima conversa|conversamos|da outra vez)\b")
+_APELIDO = re.compile(r"\bme cham[ea] de (\w+)", re.IGNORECASE)
+_APELIDO_LEMBRADO = re.compile(r"Chamar o cliente de: (.+)")
+_TAMANHO = re.compile(r"\brespostas (curtas|detalhadas)\b", re.IGNORECASE)
+
 PERGUNTA_DO_NUMERO = "Qual é o número do pedido que você quer reembolsar?"
 OFERTA_DE_HUMANO = "Posso encaminhar você para um atendente humano, se quiser."
+SEM_CONVERSA_ANTERIOR = "Não tenho nada registrado de conversas anteriores."
 SEM_INFORMACAO = f"Não tenho informação sobre isso. {OFERTA_DE_HUMANO}"
 
 
@@ -48,9 +55,13 @@ class ModeloSimulado:
         ferramentas: Sequence[Ferramenta],
     ) -> Iterator[str | Resposta]:
         turno = turno_atual(mensagens)
-        decisao = self._decidir(mensagens, turno, {f.nome for f in ferramentas})
+        decisao = _usar_memoria(instrucoes, turno) or self._decidir(
+            mensagens, turno, {f.nome for f in ferramentas}
+        )
         entrada = contar_tokens(instrucoes + json.dumps(list(mensagens), ensure_ascii=False))
         if isinstance(decisao, str):
+            if apelido := _APELIDO_LEMBRADO.search(instrucoes):
+                decisao = f"{apelido[1]}, aqui está: {decisao}"
             for trecho in re.findall(r"\S+\s*", decisao):
                 time.sleep(self._pausa)
                 yield trecho
@@ -76,6 +87,13 @@ class ModeloSimulado:
         if len(anteriores) >= 2 and anteriores[-1]["texto"] == PERGUNTA_DO_NUMERO:
             pergunta = f"{normalizar(anteriores[-2]['texto'])} {pergunta}"
         numero = _NUMERO_DE_PEDIDO.search(pergunta)
+        if "salvar_preferencias" in disponiveis:
+            apelido, tamanho = (e.search(turno[0]["texto"]) for e in (_APELIDO, _TAMANHO))
+            if apelido or tamanho:
+                return "salvar_preferencias", {
+                    "chamar_de": apelido and apelido[1],
+                    "respostas": tamanho and tamanho[1].lower(),
+                }
         if _PEDE_REEMBOLSO.search(pergunta) and "preparar_reembolso" in disponiveis:
             if not numero:
                 return PERGUNTA_DO_NUMERO
@@ -90,6 +108,13 @@ class ModeloSimulado:
         if "buscar_politica" in disponiveis:
             return "buscar_politica", {"consulta": turno[0]["texto"][:200]}
         return SEM_INFORMACAO
+
+
+def _usar_memoria(instrucoes: str, turno: Sequence[Mensagem]) -> str | None:
+    if not _FALA_DE_CONVERSAS_ANTERIORES.search(normalizar(turno[0]["texto"])):
+        return None
+    _, titulo, resumo = instrucoes.partition(TITULO_RESUMO)
+    return f"Pelo que ficou registrado: {resumo.strip()}" if titulo else SEM_CONVERSA_ANTERIOR
 
 
 def _redigir(ferramenta: str, resultado: dict[str, Any]) -> str:
@@ -113,6 +138,8 @@ def _redigir(ferramenta: str, resultado: dict[str, Any]) -> str:
             for r in resultado["reembolsos"]
         ]
         return f"Seus reembolsos: {'; '.join(linhas)}."
+    if ferramenta == "salvar_preferencias":
+        return "Pronto, guardei sua preferência."
     if ferramenta == "listar_pedidos":
         if not resultado["pedidos"]:
             return "Você ainda não tem pedidos."

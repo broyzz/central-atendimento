@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     provedor: Literal["gemini", "simulado"] = "gemini"
     gemini_api_key: SecretStr = SecretStr("")
     modelo_barato: str = "gemini-3.5-flash-lite"
+    simulado_pausa_ms: int = 0  # espera entre as palavras, para o streaming ficar visível
+
+    conversas_simultaneas: int = 40
 
 
 settings = Settings()

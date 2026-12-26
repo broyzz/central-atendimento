@@ -17,6 +17,7 @@ import pytest
 from central_atendimento.acesso import identificar_cliente
 from central_atendimento.banco import Pool
 from central_atendimento.ferramentas import Contexto
+from central_atendimento.memoria import Memoria
 from central_atendimento.reembolsos import Reembolsos
 
 PASTA_POSTGRES = Path(__file__).parent.parent / ".pytest_cache" / "postgres"
@@ -80,4 +81,4 @@ def contexto(pool: Pool) -> Contexto:
     """Ana é a cliente dos testes, salvo quando o teste disser outra pessoa."""
     cliente = identificar_cliente(pool, "teste-ana")
     assert cliente is not None
-    return Contexto(pool, cliente, Reembolsos(pool))
+    return Contexto(pool, cliente, Reembolsos(pool), Memoria(pool))

@@ -2,25 +2,38 @@
 
 import hmac
 from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+from central_atendimento.acesso import Cliente, identificar_cliente
+from central_atendimento.atendimento import Atendimento
 from central_atendimento.banco import abrir_pool, criar_tabelas, preencher
 from central_atendimento.config import Settings, settings
+from central_atendimento.memoria import ConversaDeOutroCliente, ConversaOcupada
+from central_atendimento.modelos import criar_modelo
+from central_atendimento.modelos.base import Modelo
 from central_atendimento.privacidade import ocultar_dados_pessoais
 from central_atendimento.reembolsos import (
     Decisao,
     DecisaoConflitante,
     ReembolsoNaoEncontrado,
-    Reembolsos,
     Situacao,
 )
+from central_atendimento.registro import configurar_logs
+from central_atendimento.transmissao import transmitir
 
 Credencial = Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())]
+
+
+class NovaMensagem(BaseModel):
+    texto: str = Field(min_length=1, max_length=2000)
 
 
 class PedidoDeDecisao(BaseModel):
@@ -34,22 +47,38 @@ def _exigir_atendente(request: Request, credencial: Credencial) -> None:
         raise HTTPException(403, "Só atendentes podem fazer isso.")
 
 
-def _reembolsos(request: Request) -> Reembolsos:
-    servico: Reembolsos = request.app.state.reembolsos
-    return servico
+def _atendimento(request: Request) -> Atendimento:
+    atendimento: Atendimento = request.app.state.atendimento
+    return atendimento
 
 
-ServicoDeReembolsos = Annotated[Reembolsos, Depends(_reembolsos)]
+def _exigir_cliente(request: Request, credencial: Credencial) -> Cliente:
+    cliente = identificar_cliente(request.app.state.pool, credencial.credentials)
+    if cliente is None:
+        raise HTTPException(401, "Token inválido.")
+    return cliente
 
 
-def criar_app(settings: Settings, esquema: str = "public") -> FastAPI:
+ServicoDeAtendimento = Annotated[Atendimento, Depends(_atendimento)]
+ClienteIdentificado = Annotated[Cliente, Depends(_exigir_cliente)]
+
+
+def criar_app(settings: Settings, esquema: str = "public", modelo: Modelo | None = None) -> FastAPI:
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
-        with abrir_pool(settings.database_url, esquema) as pool:
+        configurar_logs(settings.log_level)
+        escolhido = modelo or criar_modelo(settings, settings.modelo_barato)
+        # Ao encerrar, espera as respostas em andamento antes de fechar o banco.
+        with (
+            abrir_pool(settings.database_url, esquema) as pool,
+            ThreadPoolExecutor(settings.conversas_simultaneas) as executor,
+        ):
             criar_tabelas(pool)
             preencher(pool)
             app.state.settings = settings
-            app.state.reembolsos = Reembolsos(pool)
+            app.state.pool = pool
+            app.state.executor = executor
+            app.state.atendimento = Atendimento(pool, escolhido)
             yield
 
     app = FastAPI(title="Central de Atendimento", lifespan=ciclo_de_vida)
@@ -58,19 +87,51 @@ def criar_app(settings: Settings, esquema: str = "public") -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.post("/conversas/{id}/mensagens")
+    def enviar_mensagem(
+        id: UUID,
+        mensagem: NovaMensagem,
+        cliente: ClienteIdentificado,
+        servico: ServicoDeAtendimento,
+        request: Request,
+    ) -> StreamingResponse:
+        try:
+            servico.memoria.ocupar(cliente.id, id)
+        except ConversaDeOutroCliente as erro:
+            raise HTTPException(404, "Conversa não encontrada.") from erro
+        except ConversaOcupada as erro:
+            raise HTTPException(409, "Aguarde o fim da resposta anterior.") from erro
+        eventos = servico.atender(cliente, id, mensagem.texto)
+        return StreamingResponse(
+            transmitir(request.app.state.executor, eventos),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.delete("/clientes/{id}/memoria", status_code=204)
+    def apagar_memoria(
+        id: str, cliente: ClienteIdentificado, servico: ServicoDeAtendimento
+    ) -> None:
+        if id != cliente.id:
+            raise HTTPException(403, "Você só pode apagar a sua própria memória.")
+        try:
+            servico.memoria.apagar(cliente.id)
+        except ConversaOcupada as erro:
+            raise HTTPException(409, "Aguarde o fim da resposta em andamento.") from erro
+
     @app.get("/reembolsos", dependencies=[Depends(_exigir_atendente)])
     def listar_reembolsos(
-        servico: ServicoDeReembolsos, situacao: Situacao | None = None
+        servico: ServicoDeAtendimento, situacao: Situacao | None = None
     ) -> list[dict[str, Any]]:
-        return servico.listar(situacao)
+        return servico.reembolsos.listar(situacao)
 
     @app.post("/reembolsos/{id}/decisao", dependencies=[Depends(_exigir_atendente)])
     def decidir_reembolso(
-        id: int, pedido: PedidoDeDecisao, servico: ServicoDeReembolsos
+        id: int, pedido: PedidoDeDecisao, servico: ServicoDeAtendimento
     ) -> dict[str, Any]:
         observacao = pedido.observacao and ocultar_dados_pessoais(pedido.observacao)
         try:
-            return servico.decidir(id, pedido.decisao, observacao)
+            return servico.reembolsos.decidir(id, pedido.decisao, observacao)
         except ReembolsoNaoEncontrado as erro:
             raise HTTPException(404, str(erro)) from erro
         except DecisaoConflitante as erro:

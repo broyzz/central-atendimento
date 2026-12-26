@@ -6,6 +6,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal, TypedDict
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -59,21 +60,26 @@ class Turno:
 
     ferramentas: Contexto
     modelo: Modelo
+    memoria: str = ""
 
 
 Agente = CompiledStateGraph[Estado, Turno, Any, Any]
 
 
-def criar_agente(ferramentas: Sequence[Ferramenta] = FERRAMENTAS) -> Agente:
+def criar_agente(
+    ferramentas: Sequence[Ferramenta] = FERRAMENTAS,
+    checkpointer: BaseCheckpointSaver[Any] | None = None,
+) -> Agente:
     disponiveis = tuple(ferramentas)
 
     def chamar_modelo(state: Estado, runtime: Runtime[Turno]) -> dict[str, Any]:
         emitir = get_stream_writer()
         turno = runtime.context
+        instrucoes = f"{INSTRUCOES}\n{turno.memoria}" if turno.memoria else INSTRUCOES
         resposta: Resposta | None = None
         try:
             for parte in turno.modelo.responder(
-                INSTRUCOES, historico(state["mensagens"]), disponiveis
+                instrucoes, historico(state["mensagens"]), disponiveis
             ):
                 if isinstance(parte, Resposta):
                     resposta = parte
@@ -122,7 +128,7 @@ def criar_agente(ferramentas: Sequence[Ferramenta] = FERRAMENTAS) -> Agente:
     grafo.add_conditional_edges("modelo", _proximo, ["ferramentas", "limite", END])
     grafo.add_edge("ferramentas", "modelo")
     grafo.add_edge("limite", END)
-    return grafo.compile()
+    return grafo.compile(checkpointer=checkpointer)
 
 
 def historico(mensagens: Sequence[Mensagem]) -> list[Mensagem]:
@@ -152,11 +158,25 @@ def _proximo(estado: Estado) -> Literal["ferramentas", "limite", "__end__"]:
 
 
 def conversar(
-    agente: Agente, turno: Turno, texto: str, anteriores: Sequence[Mensagem] = ()
+    agente: Agente, turno: Turno, texto: str, id_dos_checkpoints: str = ""
 ) -> Iterator[dict[str, Any]]:
-    """Atende uma mensagem e entrega os eventos à medida que acontecem."""
-    entrada: Estado = {
-        "mensagens": [*anteriores, Mensagem(papel="cliente", texto=texto)],
-        "passos": 0,
-    }
-    yield from agente.stream(entrada, context=turno, stream_mode="custom")
+    """Atende uma mensagem e entrega os eventos à medida que acontecem.
+
+    O último evento, `estado`, traz as mensagens da conversa e é de uso interno.
+    """
+    entrada: Estado = {"mensagens": [Mensagem(papel="cliente", texto=texto)], "passos": 0}
+    mensagens: list[Mensagem] = []
+    fluxo: Iterator[Any] = agente.stream(
+        entrada,
+        {"configurable": {"thread_id": id_dos_checkpoints}},
+        context=turno,
+        stream_mode=["custom", "values"],
+        # Grava uma vez, no fim. Uma queda no meio não deixa a conversa pela metade.
+        durability="exit" if agente.checkpointer else None,
+    )
+    for modo, dados in fluxo:
+        if modo == "custom":
+            yield dados
+        else:
+            mensagens = dados["mensagens"]
+    yield {"tipo": "estado", "mensagens": mensagens}

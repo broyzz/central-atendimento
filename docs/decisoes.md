@@ -104,3 +104,32 @@ arrependimento, 90 por defeito). O valor é sempre o total gravado no banco. Ree
 novo, e uma pessoa decide outra vez.
 
 **A observação do atendente é interna.** Ela não chega ao modelo nem ao cliente.
+
+## T6. Streaming e memória
+
+**Server-Sent Events.** É um fluxo só de ida, funciona sobre HTTP comum e dá para ver com `curl`.
+Alternativa descartada: WebSocket, que não traz vantagem aqui. Eventos: `ferramenta`, `texto`, `erro` e
+`fim`, este com as políticas citadas que foram mesmo consultadas.
+
+**O atendimento roda em uma thread própria.** Se o cliente desconectar, a resposta termina e a conversa
+fica completa.
+
+**Uma mensagem por vez em cada conversa (409 se houver outra).** Duas respostas simultâneas misturariam o
+histórico. Se o sistema cair no meio, a conversa fica reservada por até 10 minutos.
+
+**O resumo é escrito pelo código, a partir das ferramentas usadas** ("consultou o pedido 1002").
+Alternativa descartada: pedir o resumo ao modelo. Custaria uma chamada a mais, poderia conter invenções e
+guardaria para sempre uma instrução maliciosa do cliente. A perda: assuntos sem ferramenta não são
+lembrados.
+
+**Só duas preferências, com valores validados:** como chamar o cliente (até dois nomes, só letras) e o
+tamanho das respostas. Elas voltam nas instruções do modelo, então texto livre seria um caminho de ataque.
+
+**Checkpoint gravado uma vez, no fim da resposta.** Uma queda no meio não deixa a conversa pela metade.
+
+**Apagar a memória remove conversas, resumos e preferências.** Pedidos e reembolsos ficam, porque são
+registros da loja. Se houver uma resposta em andamento, a rota devolve 409. Senão, a resposta gravaria a
+conversa de novo depois da limpeza.
+
+**CPF e e-mail são ocultos na entrada**, antes do modelo e de qualquer gravação. O formatador dos logs
+oculta de novo, para cobrir mensagens de erro de bibliotecas.

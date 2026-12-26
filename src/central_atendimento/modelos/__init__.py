@@ -11,7 +11,7 @@ class ConfiguracaoInvalida(Exception):
 
 def criar_modelo(settings: Settings, nome: str) -> Modelo:
     if settings.provedor == "simulado":
-        return ModeloSimulado(f"simulado:{nome}")
+        return ModeloSimulado(f"simulado:{nome}", settings.simulado_pausa_ms / 1000)
     chave = settings.gemini_api_key.get_secret_value()
     if not chave:
         raise ConfiguracaoInvalida(

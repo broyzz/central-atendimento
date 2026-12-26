@@ -57,3 +57,19 @@ CREATE TABLE IF NOT EXISTS estornos (
     valor         numeric(10, 2) NOT NULL,
     criado_em     timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS conversas (
+    id             uuid PRIMARY KEY,
+    cliente_id     text NOT NULL REFERENCES clientes (id),
+    atualizada_em  timestamptz NOT NULL DEFAULT now(),
+    ocupada_desde  timestamptz,              -- preenchido enquanto uma mensagem é atendida
+    fatos          text[] NOT NULL DEFAULT '{}'  -- resumo do que foi feito, escrito pelo código
+);
+CREATE INDEX IF NOT EXISTS conversas_por_cliente ON conversas (cliente_id, atualizada_em DESC);
+
+CREATE TABLE IF NOT EXISTS preferencias (
+    cliente_id  text NOT NULL REFERENCES clientes (id),
+    chave       text NOT NULL,
+    valor       text NOT NULL,
+    PRIMARY KEY (cliente_id, chave)
+);
