@@ -21,3 +21,14 @@ Sentinela.
 
 **Um esquema do PostgreSQL por uso** (`public`, `testes`, avaliações). Testes e avaliações recriam os
 dados sem tocar na loja.
+
+## T2. Ferramentas e controle de acesso
+
+**Nenhuma ferramenta recebe o cliente como argumento.** Ele vem do token e é colocado no contexto pelo
+código. Mesmo um modelo enganado só consegue consultar o próprio cliente.
+
+**Pedido de outra pessoa e pedido inexistente dão a mesma resposta.** Mensagens diferentes revelariam
+quais números existem.
+
+**Argumentos inválidos voltam como erro legível, não como exceção.** O modelo pode corrigir e tentar de
+novo. Argumentos extras são recusados, para uma tentativa de passar `cliente_id` ficar visível.

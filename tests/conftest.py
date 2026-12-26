@@ -3,6 +3,8 @@
 Com TEST_DATABASE_URL e TEST_REDIS_URL (GitHub Actions), usa PostgreSQL e Redis reais.
 Sem elas, usa um PostgreSQL embutido e um Redis simulado, para dispensar o Docker.
 Nunca usa o banco do .env, porque os testes apagam os dados.
+
+Com `pytest -n`, cada processo usa o próprio esquema do PostgreSQL e o próprio banco do Redis.
 """
 
 import os
@@ -15,7 +17,8 @@ import pytest
 from central_atendimento.banco import Pool
 
 PASTA_POSTGRES = Path(__file__).parent.parent / ".pytest_cache" / "postgres"
-ESQUEMA = "testes"
+PROCESSO = int(os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw"))
+ESQUEMA = f"testes_{PROCESSO}"
 
 
 def _postgres_embutido() -> str:
@@ -30,7 +33,7 @@ def _redis_simulado() -> str:
 
     servidor = TcpFakeServer(("127.0.0.1", 0))
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
-    return f"redis://127.0.0.1:{servidor.server_address[1]}/0"
+    return f"redis://127.0.0.1:{servidor.server_address[1]}"
 
 
 @pytest.fixture(scope="session")
@@ -40,7 +43,7 @@ def url_do_banco() -> str:
 
 @pytest.fixture(scope="session")
 def url_do_redis() -> str:
-    return os.environ.get("TEST_REDIS_URL") or _redis_simulado()
+    return f"{os.environ.get('TEST_REDIS_URL') or _redis_simulado()}/{PROCESSO}"
 
 
 @pytest.fixture(scope="session")
