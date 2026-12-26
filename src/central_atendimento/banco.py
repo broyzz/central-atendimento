@@ -16,6 +16,7 @@ from psycopg.rows import DictRow, dict_row
 from psycopg_pool import ConnectionPool
 
 from central_atendimento.config import settings
+from central_atendimento.politicas import gravar_politica
 from central_atendimento.tempo import hoje
 
 Pool = ConnectionPool[Connection[DictRow]]
@@ -102,10 +103,7 @@ def preencher(pool: Pool) -> bool:
                     [p["id"], i["produto"], i["quantidade"], i["preco"]],
                 )
         for politica in _ler_dados("politicas.json"):
-            conexao.execute(
-                "INSERT INTO politicas (id, titulo, texto) VALUES (%(id)s, %(titulo)s, %(texto)s)",
-                politica,
-            )
+            gravar_politica(conexao, **politica)
     return True
 
 

@@ -12,10 +12,11 @@ from central_atendimento.agente import (
     Turno,
     conversar,
     criar_agente,
+    historico,
 )
 from central_atendimento.banco import Pool
 from central_atendimento.ferramentas import Contexto
-from central_atendimento.modelos.base import Modelo
+from central_atendimento.modelos.base import Mensagem, Modelo
 from central_atendimento.modelos.simulado import ModeloSimulado
 
 
@@ -74,3 +75,20 @@ def test_para_no_maximo_de_passos(contexto: Contexto) -> None:
 def test_falha_do_modelo_vira_mensagem_clara(contexto: Contexto) -> None:
     resposta, _ = atender(contexto, ModeloForaDoAr(), "oi")
     assert resposta == RESPOSTA_FALHA
+
+
+def test_pergunta_sobre_troca_cita_a_politica(contexto: Contexto) -> None:
+    resposta, ferramentas = atender(contexto, ModeloSimulado(), "Qual o prazo para trocar?")
+    assert ferramentas == ["buscar_politica"]
+    assert "30 dias" in resposta and "[fonte: troca]" in resposta
+
+
+def test_resultados_de_turnos_anteriores_nao_voltam_ao_modelo() -> None:
+    conversa: list[Mensagem] = [
+        Mensagem(papel="cliente", texto="Pedido 1001?"),
+        Mensagem(papel="agente", texto="", chamadas=[]),
+        Mensagem(papel="ferramenta", texto="{}", nome="consultar_pedido"),
+        Mensagem(papel="agente", texto="Entregue."),
+        Mensagem(papel="cliente", texto="Obrigado"),
+    ]
+    assert [m["texto"] for m in historico(conversa)] == ["Pedido 1001?", "Entregue.", "Obrigado"]

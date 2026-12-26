@@ -50,3 +50,34 @@ resposta, o que confundiria a mensagem seguinte.
 
 **O modelo simulado usa palavras-chave.** Ele testa o sistema sem custo. Os acertos dele não medem a
 qualidade de um modelo real.
+
+## T4. Políticas e modelo real
+
+**Busca por texto do PostgreSQL em português, sem embeddings.** São 12 políticas curtas. A busca não tem
+custo, não envia dados para fora e o resultado é sempre o mesmo. Alternativa descartada: embeddings do
+Gemini com pgvector. Entenderia sinônimos sem ajuda, mas exigiria uma chamada paga por pergunta e uma
+chave até para testar. Se as políticas passarem de algumas dezenas, vale rever.
+
+**Palavras-chave por política compensam os sinônimos** ("quebrado" leva a "defeito"). A pergunta precisa
+ter uma palavra no título ou nessas palavras. Se só o texto combinar, a política não é trazida. É assim
+que um assunto sem política resulta em lista vazia e na oferta de atendimento humano.
+
+**Acentos são removidos antes de indexar e de buscar**, porque muita gente digita sem eles.
+
+**Citação no formato `[fonte: id]`.** O código consegue conferir se a política citada foi mesmo consultada.
+
+**Interactions API do Gemini, em streaming e com `store=false`.** É a API que a documentação atual
+recomenda. Sem `store=false`, o Google guardaria a conversa por até 55 dias. No nível gratuito, o Google
+pode usar os dados enviados para melhorar produtos.
+
+**Repetição do SDK desligada.** Quem reage à falha é o roteador, trocando de modelo.
+
+**Passos do Gemini voltam intactos no mesmo turno**, porque carregam assinaturas do raciocínio. Se o turno
+trocar de modelo, os resultados das ferramentas são enviados como texto. A documentação não garante que
+um modelo aceite a assinatura de outro.
+
+**Resultados antigos de ferramentas não voltam ao modelo.** Custam tokens e podem estar desatualizados.
+
+**Sem chave, a API não inicia.** É melhor do que iniciar e falhar em cada conversa.
+
+**Testado só com HTTP simulado**, no formato da documentação. Falta a chave para executar de verdade.

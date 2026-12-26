@@ -29,5 +29,7 @@ CREATE TABLE IF NOT EXISTS itens_pedido (
 CREATE TABLE IF NOT EXISTS politicas (
     id      text PRIMARY KEY,
     titulo  text NOT NULL,
-    texto   text NOT NULL
+    texto   text NOT NULL,
+    busca   tsvector NOT NULL
 );
+CREATE INDEX IF NOT EXISTS politicas_busca ON politicas USING gin (busca);

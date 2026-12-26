@@ -1,5 +1,8 @@
 """Configurações lidas do ambiente ou do arquivo .env."""
 
+from typing import Literal
+
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,6 +12,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_url: str = "postgresql://central:central@127.0.0.1:5446/central"
     redis_url: str = "redis://127.0.0.1:6386/0"
+
+    provedor: Literal["gemini", "simulado"] = "gemini"
+    gemini_api_key: SecretStr = SecretStr("")
+    modelo_barato: str = "gemini-3.5-flash-lite"
 
 
 settings = Settings()

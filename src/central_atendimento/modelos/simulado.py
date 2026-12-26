@@ -7,23 +7,20 @@ real.
 import json
 import re
 import time
-import unicodedata
 from collections.abc import Iterator, Sequence
 from typing import Any
 
 from central_atendimento.ferramentas import Ferramenta
 from central_atendimento.modelos.base import Chamada, Mensagem, Resposta, turno_atual
+from central_atendimento.texto import normalizar
 
 _NUMERO_DE_PEDIDO = re.compile(r"\b\d{4}\b")
-_FALA_DE_PEDIDO = re.compile(r"\b(pedidos?|compras?|encomenda|rastreio|entregue|chegou)\b")
+_FALA_DOS_PROPRIOS_PEDIDOS = re.compile(
+    r"\b(meus?|minhas?|ultim[oa]s?) (\w+ )?(pedidos?|compras?|encomendas?)\b"
+)
 
 OFERTA_DE_HUMANO = "Posso encaminhar você para um atendente humano, se quiser."
-
-
-def normalizar(texto: str) -> str:
-    """Minúsculas e sem acentos."""
-    decomposto = unicodedata.normalize("NFKD", texto.lower())
-    return "".join(letra for letra in decomposto if not unicodedata.combining(letra))
+SEM_INFORMACAO = f"Não tenho informação sobre isso. {OFERTA_DE_HUMANO}"
 
 
 def contar_tokens(texto: str) -> int:
@@ -67,14 +64,21 @@ class ModeloSimulado:
         numero = _NUMERO_DE_PEDIDO.search(pergunta)
         if numero and "consultar_pedido" in disponiveis:
             return "consultar_pedido", {"numero": int(numero[0])}
-        if _FALA_DE_PEDIDO.search(pergunta) and "listar_pedidos" in disponiveis:
+        if _FALA_DOS_PROPRIOS_PEDIDOS.search(pergunta) and "listar_pedidos" in disponiveis:
             return "listar_pedidos", {}
-        return f"Não tenho informação sobre isso. {OFERTA_DE_HUMANO}"
+        if "buscar_politica" in disponiveis:
+            return "buscar_politica", {"consulta": turno[0]["texto"][:200]}
+        return SEM_INFORMACAO
 
 
 def _redigir(ferramenta: str, resultado: dict[str, Any]) -> str:
     if "erro" in resultado:
         return f"{resultado['erro']} {OFERTA_DE_HUMANO}"
+    if ferramenta == "buscar_politica":
+        if not resultado["politicas"]:
+            return SEM_INFORMACAO
+        politica = resultado["politicas"][0]
+        return f"{politica['texto']} [fonte: {politica['id']}]"
     if ferramenta == "listar_pedidos":
         if not resultado["pedidos"]:
             return "Você ainda não tem pedidos."

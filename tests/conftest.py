@@ -48,17 +48,25 @@ def url_do_redis() -> str:
 
 @pytest.fixture(scope="session")
 def _pool_da_sessao(url_do_banco: str) -> Iterator[Pool]:
-    from central_atendimento.banco import abrir_pool
+    from central_atendimento.banco import abrir_pool, recriar_esquema
 
     with abrir_pool(url_do_banco, ESQUEMA) as pool:
+        recriar_esquema(pool, ESQUEMA)
         yield pool
 
 
 @pytest.fixture
 def pool(_pool_da_sessao: Pool) -> Pool:
-    """Banco com a loja fictícia recém-preenchida."""
-    from central_atendimento.banco import preencher, recriar_esquema
+    """Banco com a loja fictícia recém-preenchida. Só apaga as linhas, que é mais rápido."""
+    from central_atendimento.banco import preencher
 
-    recriar_esquema(_pool_da_sessao, ESQUEMA)
+    with _pool_da_sessao.connection() as conexao:
+        tabelas = conexao.execute(
+            "SELECT string_agg(quote_ident(tablename), ', ') AS nomes FROM pg_tables"
+            " WHERE schemaname = %s",
+            [ESQUEMA],
+        ).fetchone()
+        assert tabelas is not None
+        conexao.execute(f"TRUNCATE {tabelas['nomes']}")
     preencher(_pool_da_sessao)
     return _pool_da_sessao

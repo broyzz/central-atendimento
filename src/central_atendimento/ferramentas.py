@@ -5,13 +5,14 @@ cliente como argumento, então o modelo não tem como pedir dados de outra pesso
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from central_atendimento.acesso import Cliente
 from central_atendimento.banco import Pool
+from central_atendimento.politicas import buscar_politicas
 
 Resultado = dict[str, Any]
 
@@ -35,6 +36,12 @@ class SemArgumentos(Argumentos):
 
 class NumeroDoPedido(Argumentos):
     numero: int = Field(description="Número do pedido, por exemplo 1001")
+
+
+class ConsultaDePolitica(Argumentos):
+    consulta: str = Field(
+        min_length=2, max_length=200, description="Assunto em poucas palavras, por exemplo 'troca'"
+    )
 
 
 @dataclass(frozen=True)
@@ -75,6 +82,11 @@ def _consultar_pedido(contexto: Contexto, argumentos: NumeroDoPedido) -> Resulta
     return {**pedido, "itens": itens}
 
 
+def _buscar_politica(contexto: Contexto, argumentos: ConsultaDePolitica) -> Resultado:
+    encontradas = buscar_politicas(contexto.pool, argumentos.consulta)
+    return {"politicas": [asdict(p) for p in encontradas]}
+
+
 LISTAR_PEDIDOS = Ferramenta(
     "listar_pedidos",
     "Lista os pedidos do cliente atual, do mais recente ao mais antigo.",
@@ -87,8 +99,15 @@ CONSULTAR_PEDIDO = Ferramenta(
     NumeroDoPedido,
     _consultar_pedido,
 )
+BUSCAR_POLITICA = Ferramenta(
+    "buscar_politica",
+    "Busca as políticas da loja: troca, devolução, defeito, garantia, entrega, frete, pagamento,"
+    " cancelamento, reembolso, nota fiscal, retirada e privacidade.",
+    ConsultaDePolitica,
+    _buscar_politica,
+)
 
-FERRAMENTAS = (LISTAR_PEDIDOS, CONSULTAR_PEDIDO)
+FERRAMENTAS = (LISTAR_PEDIDOS, CONSULTAR_PEDIDO, BUSCAR_POLITICA)
 
 
 def executar_ferramenta(
