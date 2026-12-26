@@ -47,6 +47,10 @@ class Rastro:
     def decorrido_ms(self) -> int:
         return round((time.perf_counter() - self._inicio) * 1000)
 
+    def descontar(self, segundos: float) -> None:
+        """Tira da duração uma espera que não faz parte do atendimento."""
+        self._inicio += segundos
+
     def marcar_primeiro_trecho(self) -> None:
         if self.primeiro_trecho_ms is None:
             self.primeiro_trecho_ms = self.decorrido_ms()

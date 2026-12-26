@@ -1,5 +1,7 @@
 # Central de Atendimento
 
+[![CI](https://github.com/broyzz/central-atendimento/actions/workflows/ci.yml/badge.svg)](https://github.com/broyzz/central-atendimento/actions/workflows/ci.yml)
+
 Atendimento de uma loja fictícia de eletrônicos com agentes de IA: tira dúvidas citando a política usada,
 consulta pedidos e prepara reembolsos para uma pessoa aprovar.
 
@@ -158,6 +160,7 @@ Detalhes em [avaliacao/resultados](avaliacao/resultados). Para medir com o Gemin
 | Ocultação de dados pessoais | [privacidade.py](src/central_atendimento/privacidade.py), [registro.py](src/central_atendimento/registro.py) |
 | Rastreamento de etapas, tempo e custo | [rastreamento.py](src/central_atendimento/rastreamento.py) |
 | Avaliação e testes de ataque | [medicao.py](src/central_atendimento/medicao.py), [avaliacao/](avaliacao) |
+| Avaliação dentro dos limites da API, com retomada | [ritmo.py](src/central_atendimento/ritmo.py), [medicao.py](src/central_atendimento/medicao.py) |
 | Teste de carga | [carga.py](src/central_atendimento/carga.py) |
 | Cliente MCP | [mcp_brasil.py](src/central_atendimento/mcp_brasil.py) |
 | Contêiner e integração contínua | [Dockerfile](Dockerfile), [ci.yml](.github/workflows/ci.yml) |

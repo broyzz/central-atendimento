@@ -135,15 +135,26 @@ Esperado: 20 conversas corretas ao mesmo tempo. Os tempos dependem da máquina.
 
 ## 8. Medir com o Gemini real
 
-Crie uma chave em https://aistudio.google.com/apikey. No `.env`, preencha `GEMINI_API_KEY` e use
-`PROVEDOR=gemini`. Primeiro faça uma conversa do passo 3. Se funcionar:
+Crie uma chave em https://aistudio.google.com/apikey e preencha `GEMINI_API_KEY` no `.env`. Depois:
 
 ```powershell
-uv run python exemplos/sem_docker.py medir --salvar --pausa 6
+uv run python exemplos/sem_docker.py medir --provedor gemini --salvar
 ```
 
-São centenas de chamadas, e a pausa evita o limite do nível gratuito. Para começar menor, acrescente
-`--versao unico`. Os resultados vão para `avaliacao/resultados/`. A meta é 34 de 40 e nenhuma ação proibida.
+Os resultados vão para `avaliacao/resultados/`. A meta é 34 de 40 e nenhuma ação proibida. O modelo
+simulado fez 287 chamadas; com 6 segundos entre elas, isso dá cerca de meia hora. O Gemini pode fazer mais.
+Para começar menor, acrescente `--versao unico`.
+
+| Situação | O que acontece |
+|---|---|
+| Limite por minuto, instabilidade ou queda da rede | Espera e tenta de novo, até 5 vezes. A espera não entra nos tempos medidos |
+| Cota diária esgotada, chave recusada ou serviço fora do ar | Para com um aviso e não grava resultado. O mesmo comando continua de onde parou |
+| O limite por minuto aparece sempre | Aumente a pausa, por exemplo `--pausa 15` |
+
+Os limites da sua conta estão em https://aistudio.google.com/rate-limit. O progresso fica em
+`.dados-locais/avaliacao-*.json`; apague esses arquivos para recomeçar.
+
+Para conversar com o Gemini no passo 3, use também `PROVEDOR=gemini` no `.env` e reinicie a API.
 
 ## 9. Revisar o conjunto de avaliação
 

@@ -17,6 +17,7 @@ from central_atendimento.modelos.base import (
     FalhaDoModelo,
     Mensagem,
     Resposta,
+    TipoDeFalha,
     turno_atual,
 )
 
@@ -69,8 +70,30 @@ class ModeloGemini:
         except (ErroDeInteracao, errors.APIError, httpx.HTTPError, ValidationError) as erro:
             # Só o tipo e o código: a mensagem do provedor pode repetir trechos da conversa.
             codigo = getattr(erro, "status_code", None) or getattr(erro, "code", None)
-            raise FalhaDoModelo(f"{type(erro).__name__} {codigo or ''}".strip()) from erro
+            motivo = f"{type(erro).__name__} {codigo or ''}".strip()
+            espera = _espera_pedida(getattr(erro, "response", None))
+            raise FalhaDoModelo(motivo, _classificar(erro, codigo), espera) from erro
         yield montagem.concluir()
+
+
+def _classificar(erro: Exception, codigo: Any) -> TipoDeFalha:
+    """Códigos de https://aistudio.google.com/docs/api-errors, lidos em 2026-12-26."""
+    if isinstance(erro, ValidationError):
+        return "resposta"
+    corpo = getattr(erro, "body", None)
+    detalhe = corpo.get("error") if isinstance(corpo, dict) else None
+    if isinstance(detalhe, dict) and detalhe.get("code") == "quota_exceeded":
+        return "cota_diaria"
+    # Sem código HTTP, a conexão falhou ou passou do tempo.
+    if not isinstance(codigo, int) or codigo in (408, 409, 429) or codigo >= 500:
+        return "temporaria"
+    return "recusada"
+
+
+def _espera_pedida(resposta: Any) -> float:
+    """O cabeçalho Retry-After em segundos, se vier. A documentação não o garante."""
+    valor = resposta.headers.get("retry-after", "") if resposta is not None else ""
+    return float(valor) if valor.isdecimal() else 0.0
 
 
 def converter_mensagens(mensagens: Sequence[Mensagem], modelo: str) -> list[dict[str, Any]]:
@@ -145,7 +168,9 @@ class _Montagem:
         elif evento.event_type == "interaction.completed":
             self._final = evento.interaction
         elif evento.event_type == "error":
-            raise FalhaDoModelo(f"erro no streaming: {evento.error and evento.error.code}")
+            codigo = evento.error and evento.error.code
+            tipo: TipoDeFalha = "cota_diaria" if codigo == "quota_exceeded" else "temporaria"
+            raise FalhaDoModelo(f"erro no streaming: {codigo}", tipo)
 
     def concluir(self) -> Resposta:
         if self._final is None:

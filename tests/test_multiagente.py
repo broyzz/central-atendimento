@@ -68,6 +68,6 @@ def test_as_duas_versoes_tem_as_mesmas_ferramentas_de_negocio() -> None:
 
 def test_vale_para_todos_os_atendimentos_do_conjunto(pool: Pool) -> None:
     atendimento = Atendimento(pool, rotear(pool, ModeloSimulado(NOME)), equipe=VARIOS_AGENTES)
-    casos = avaliar_atendimentos(pool, atendimento)
+    casos = avaliar_atendimentos(pool, atendimento, "gemini-helium")
     assert resumir(casos)["total"] == 40
     assert all(c.resposta for c in casos)

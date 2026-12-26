@@ -40,8 +40,18 @@ class Resposta:
     modelo: str = ""  # preenchido pelo roteador
 
 
+# resposta: veio inutilizável. temporaria: limite por minuto ou instabilidade. recusada: chave ou
+# pedido inválido. O atendimento trata todas igual; a avaliação decide se espera ou se para.
+TipoDeFalha = Literal["resposta", "temporaria", "cota_diaria", "recusada"]
+
+
 class FalhaDoModelo(Exception):
     """O modelo não respondeu ou respondeu algo inutilizável."""
+
+    def __init__(self, motivo: str, tipo: TipoDeFalha = "resposta", espera: float = 0) -> None:
+        super().__init__(motivo)
+        self.tipo = tipo
+        self.espera = espera  # segundos pedidos pelo provedor
 
 
 class Modelo(Protocol):

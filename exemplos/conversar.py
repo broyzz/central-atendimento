@@ -7,6 +7,7 @@ Sem mensagens, abre uma conversa interativa. Enter vazio encerra.
 
 import argparse
 import json
+import sys
 from collections.abc import Iterable, Iterator
 from uuid import uuid4
 
@@ -58,8 +59,11 @@ def main() -> None:
     argumentos = parser.parse_args()
     print(f"Conversa {argumentos.conversa}")
     mensagens: Iterable[str] = argumentos.mensagens or perguntar()
-    for texto in mensagens:
-        enviar(argumentos.url, argumentos.cliente, argumentos.conversa, texto)
+    try:
+        for texto in mensagens:
+            enviar(argumentos.url, argumentos.cliente, argumentos.conversa, texto)
+    except httpx.ConnectError:
+        sys.exit(f"A API não respondeu em {argumentos.url}. Inicie-a em outro terminal.")
 
 
 if __name__ == "__main__":

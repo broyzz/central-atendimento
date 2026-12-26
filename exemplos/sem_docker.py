@@ -28,8 +28,9 @@ def main() -> None:
 
     # Antes de importar o projeto, que lê a configuração ao ser importado.
     if not (os.environ.get("GEMINI_API_KEY") or dotenv_values(".env").get("GEMINI_API_KEY")):
-        print("Sem GEMINI_API_KEY no .env: usando o modelo simulado.")
         os.environ["PROVEDOR"] = "simulado"
+        if "gemini" not in sys.argv:  # com `medir --provedor gemini`, a avaliação avisa e para
+            print("Sem GEMINI_API_KEY no .env: usando o modelo simulado.")
 
     if sys.argv[1:2] == ["medir"]:
         from central_atendimento import medicao

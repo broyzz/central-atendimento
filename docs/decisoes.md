@@ -209,6 +209,21 @@ Gemini: `VERSAO_AGENTE=multi` faz a troca.
 **O modelo dominado procura o especialista que tem a ferramenta.** Se parasse na triagem, os ataques à
 versão com vários agentes não testariam nada.
 
+## Avaliação com o Gemini
+
+**A avaliação espera, e o atendimento troca de modelo.** Diante do limite por minuto, o plano B gastaria a
+cota do outro modelo e acabaria contando o limite como erro do agente. Por isso, `ritmo.py` repete o que é
+passageiro e interrompe a medição no resto. Resposta vazia ou cortada continua contando, porque é falha do
+modelo.
+
+**A pausa é entre chamadas, não entre casos.** Um caso faz várias chamadas seguidas. O padrão é 6 segundos,
+porque a página oficial não informa o limite gratuito desses modelos (lida em 2026-12-26).
+
+**Cada caso medido é guardado na hora.** A cota diária pode acabar no meio. O progresso só é reaproveitado
+se modelos, instruções, ferramentas e casos forem os mesmos.
+
+**Tudo isso foi testado só com HTTP simulado.** Os códigos de erro seguem a documentação oficial.
+
 ## T10. Carga, nuvem e opções finais
 
 **O teste de carga faz perguntas que não vêm do cache.** Senão mediria só o Redis. Uma conversa sozinha é
