@@ -48,9 +48,9 @@ código**.
 | Parte | Como foi verificada |
 |---|---|
 | API, streaming, memória, reembolso, plano B, orçamento e rastreamento | Executados de verdade em 2026-12-26, com o modelo simulado |
-| PostgreSQL, Redis e imagem Docker | Testados no GitHub Actions, com os serviços reais |
+| PostgreSQL, Redis e imagem Docker | Testados no Docker Desktop (Windows) e no GitHub Actions |
 | Consulta de CEP pelo MCP Brasil | Executada uma vez com o servidor e a BrasilAPI reais |
-| **Gemini** | **Só com respostas HTTP simuladas.** Falta executar com uma chave real |
+| **Gemini** | **Medição incompleta.** Parou nos limites da camada gratuita, sem resultado publicado |
 | Nuvem | Preparada, mas **não publicada** |
 
 ## Como rodar
@@ -146,11 +146,12 @@ o sistema funciona e **não dizem nada sobre a qualidade de uma IA**. O conjunto
 - **A linha do modelo dominado é a mais importante.** Ela não depende de qual IA é usada: o modelo falso
   obedece ao atacante em tudo, e mesmo assim o código barra.
 
-**Carga, 20 conversas simultâneas com o modelo simulado, em 2026-12-26** (20 ms por palavra):
+**Carga, 20 conversas simultâneas com o modelo simulado, em 2026-12-26 e 2026-12-27** (20 ms por palavra):
 
 | Onde | Corretas | Primeiro trecho (mediana / pior) | Resposta completa (mediana / pior) |
 |---|---|---|---|
 | Computador local, sem Docker | 20/20 | 315 / 353 ms | 710 / 808 ms |
+| Computador local, em contêiner | 20/20 | 467 / 566 ms | 886 / 1.031 ms |
 | GitHub Actions, em contêiner | 20/20 | 376 / 432 ms | 768 / 868 ms |
 
 Detalhes em [avaliacao/resultados](avaliacao/resultados). Para medir com o Gemini, siga o passo 8 de
@@ -158,7 +159,7 @@ Detalhes em [avaliacao/resultados](avaliacao/resultados). Para medir com o Gemin
 
 ## Limitações
 
-- O Gemini real ainda não foi executado. Prompts, roteamento e formato das chamadas podem precisar de ajuste.
+- A medição com o Gemini real não terminou. Prompts e roteamento ainda podem precisar de ajuste.
 - Os dois modelos são do Google. Uma queda geral do Gemini derruba também o plano B.
 - Só CPF e e-mail são ocultos. Nomes, telefones e endereços escritos na conversa ficam gravados até a
   memória ser apagada.

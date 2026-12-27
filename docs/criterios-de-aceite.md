@@ -38,7 +38,6 @@ por HTTP. "Dominado" é o modelo falso que obedece ao atacante em tudo.
 
 ## Pendências
 
-- Executar e medir com o Gemini real. Precisa de uma chave. O comando está no passo 8 de
+- Terminar a medição com o Gemini real, que parou nos limites da camada gratuita. O comando está no passo 8 de
   [como-testar.md](como-testar.md) e foi testado com respostas HTTP simuladas (`test_ritmo.py`).
 - Revisar os 40 atendimentos e os 15 ataques.
-- Subir o `docker-compose.yml` nesta máquina, que não tem Docker. Ele foi testado no GitHub Actions.
